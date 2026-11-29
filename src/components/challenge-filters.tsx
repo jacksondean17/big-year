@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import type { SortOption, SortDirection, ViewMode } from "@/lib/types";
+import { FilterBar } from "@/components/filter-bar";
 
 interface ChallengeFiltersProps {
   categories: string[];
@@ -110,7 +111,7 @@ export function ChallengeFilters({
   );
 
   return (
-    <div className="filter-bar">
+    <FilterBar>
       <div className="flex flex-wrap items-center gap-2">
         <label className="field min-w-0 flex-1 basis-full sm:basis-64 sm:max-w-md">
           <Search className="size-4 shrink-0 text-muted-foreground" />
@@ -241,6 +242,6 @@ export function ChallengeFilters({
           </button>
         ))}
       </div>
-    </div>
+    </FilterBar>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { Search } from "lucide-react";
+import { FilterBar } from "@/components/filter-bar";
 import { UserCard } from "./user-card";
 import { getDisplayName, type UserWithSaveCount, type UserSortOption } from "@/lib/types";
 
@@ -52,7 +53,7 @@ export function UserList({ users, currentUserId }: UserListProps) {
 
   return (
     <div>
-      <div className="filter-bar flex flex-wrap items-center gap-2">
+      <FilterBar className="flex flex-wrap items-center gap-2">
         <label className="field min-w-0 flex-1 basis-full sm:basis-64 sm:max-w-md">
           <Search className="size-4 shrink-0 text-muted-foreground" />
           <input
@@ -76,7 +77,7 @@ export function UserList({ users, currentUserId }: UserListProps) {
             </button>
           ))}
         </div>
-      </div>
+      </FilterBar>
 
       {searchQuery && (
         <p className="mb-4 text-sm text-muted-foreground">

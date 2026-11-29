@@ -572,9 +572,27 @@
       position: sticky;
       top: var(--header-h);
       margin: 0 -1rem 1.5rem;
-      background: color-mix(in srgb, var(--background) 96%, transparent);
+    }
+
+    /* Full-bleed backdrop, shown only while stuck (see FilterBar). Spanning the
+       viewport avoids a visible left/right edge against the page gradient. */
+    .filter-bar::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 50%;
+      z-index: -1;
+      width: 100vw;
+      transform: translateX(-50%);
+      background: color-mix(in srgb, var(--background) 97%, transparent);
       backdrop-filter: saturate(1.4) blur(12px);
-      border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+      border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+      opacity: 0;
+      transition: opacity 150ms ease;
+      pointer-events: none;
+    }
+
+    .filter-bar[data-stuck]::before {
+      opacity: 1;
     }
   }
 
@@ -861,8 +879,9 @@
     color: #e0ffe0;
   }
 
-  .brainrot .filter-bar {
+  .brainrot .filter-bar::before {
     background: rgba(10, 10, 10, 0.9);
+    border-color: #00ff8855;
   }
 
   .brainrot .challenge-table {
