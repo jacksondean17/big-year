@@ -44,8 +44,7 @@ export function GuestHero({
           </h1>
           <p className="mt-4 max-w-lg text-muted-foreground sm:text-lg">
             {challengeCount} challenges: social, physical, creative and
-            gloriously absurd. Save the ones that call to you, go do them, earn
-            points, and see how you stack up.
+            gloriously absurd.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <SignInButton label={authError ? "Try again" : "Sign in with Discord"} returnTo="/" />
