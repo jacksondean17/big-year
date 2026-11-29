@@ -172,7 +172,8 @@ All styling lives in `src/app/globals.css` plus Tailwind classes. Key rules:
 - **Point tiers:** `pointTier()` in `lib/tiers.ts` maps points → tier 1–5; `.medallion[data-tier]` colors it. Thresholds come from the live distribution (median ≈ 29, p90 ≈ 111).
 - **Small type:** `.eyebrow` (mono uppercase label), `.stat` / `.stat-value` / `.stat-label`, `.kbd`, `.chip`, `.segmented`, `.field` (pill input/select wrapper).
 - **Layout shell:** sticky `.site-header` (height `--header-h`), sticky `.filter-bar` on md+, `.tab-bar` bottom nav on mobile (so `<main>` has extra bottom padding below md).
-- Use `overflow-x: clip` (not `hidden`) on html/body: `hidden` turns body into a scroll container and breaks every `position: sticky`.
+- Horizontal-overflow guard is `overflow-x: clip` on `<body>` only. `hidden` on html+body breaks every `position: sticky`; any overflow value on `<html>` makes Radix/floating-ui popovers (menus, hover cards) open off-screen once the page is scrolled.
+- **Performance:** `.challenge-card` and `.challenge-table-row` use `content-visibility: auto` (the home page renders ~370 cards / ~15k elements), so nothing inside a card may overflow its box (paint containment clips it). Theme flips suppress transitions for a frame (see `THEME_SCRIPT`); without that, swapping themes started 15k transitions at once.
 
 ## Challenge Data Structure
 

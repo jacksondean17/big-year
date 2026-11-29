@@ -126,7 +126,7 @@ export default async function ChallengePage({
               {challenge.estimated_time}
             </span>
             {isCompletedByUser && (
-              <span className="done-stamp static">
+              <span className="done-stamp static rounded-full py-0.5">
                 <Check className="size-3" strokeWidth={3} />
                 You did this
               </span>

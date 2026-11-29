@@ -70,8 +70,8 @@ export default async function RootLayout({
       >
         <SignInPromptProvider>
           <header className="site-header">
-            <div className="mx-auto flex h-full max-w-6xl items-center gap-4 px-4">
-              <Link href="/" className="brand shrink-0">
+            <div className="mx-auto flex h-full max-w-6xl items-center gap-2 px-4 sm:gap-4">
+              <Link href="/" className="brand min-w-0 shrink">
                 <span className="brand-mark" aria-hidden="true" />
                 The Big Year
               </Link>
