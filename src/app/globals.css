@@ -57,6 +57,7 @@
 /* ------------------------------------------------------------------ */
 
 :root {
+  color-scheme: light;
   --radius: 0.75rem;
   --header-h: 60px;
 
@@ -116,6 +117,8 @@
 }
 
 .dark {
+  /* Native controls (select popups, scrollbars, date pickers) follow the theme. */
+  color-scheme: dark;
   --background: #15110d;
   --foreground: #f3ece3;
   --card: #1d1813;
@@ -169,6 +172,7 @@
 
 /* Brainrot mode tokens. Unlayered and after .dark so they always win. */
 .brainrot {
+  color-scheme: dark;
   --background: #0a0a0a;
   --foreground: #e0ffe0;
   --card: #111111;
@@ -711,6 +715,13 @@
   .field select {
     padding-right: 0.25rem;
     cursor: pointer;
+  }
+
+  /* Some browsers paint the option list with system colors regardless of
+     color-scheme; pin it to the theme so text never lands on a mismatched bg. */
+  select option {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
   }
 
   .field input::-webkit-search-cancel-button {
