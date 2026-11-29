@@ -5,6 +5,8 @@ import { AuthButton } from "@/components/auth-button";
 import { DesktopNavLinks, MobileTabBar } from "@/components/site-nav";
 import { SignInPromptProvider } from "@/components/sign-in-prompt";
 import { createClient } from "@/lib/supabase/server";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const displayFont = Fraunces({
@@ -45,10 +47,6 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-// Follow the OS color scheme. Runs before paint to avoid a light flash.
-// Admin pages stay light: they use hard-coded light palettes for charts/tables.
-const THEME_SCRIPT = `(function(){try{var m=window.matchMedia("(prefers-color-scheme: dark)");function a(){document.documentElement.classList.toggle("dark",m.matches&&!location.pathname.startsWith("/admin"))}a();m.addEventListener("change",a)}catch(e){}})();`;
-
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -83,7 +81,8 @@ export default async function RootLayout({
               >
                 <DesktopNavLinks isLoggedIn={isLoggedIn} />
               </nav>
-              <div className="ml-auto md:ml-0 shrink-0">
+              <div className="ml-auto md:ml-0 flex shrink-0 items-center gap-1.5">
+                <ThemeToggle />
                 <AuthButton />
               </div>
             </div>
