@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { ThumbsUp, ThumbsDown, Trash2, MessageSquare, Lock } from "lucide-react";
 import { useSignInPrompt } from "@/components/sign-in-prompt";
@@ -85,12 +84,12 @@ function CommentItem({ comment, userVote: initialVote, currentUserId, isLoggedIn
   const timeAgo = formatTimeAgo(comment.created_at);
 
   return (
-    <div className="flex gap-3 py-3 border-b last:border-b-0">
+    <div className="flex gap-3 py-4 border-b border-dashed first:pt-1 last:border-b-0 last:pb-1">
       <Link href={`/users/${comment.user_id}`} className="shrink-0">
         {comment.profiles.avatar_url ? (
-          <img src={comment.profiles.avatar_url} alt="" className="size-8 rounded-full" />
+          <img src={comment.profiles.avatar_url} alt="" className="size-9 rounded-full" />
         ) : (
-          <div className="size-8 rounded-full bg-muted flex items-center justify-center text-xs font-medium">
+          <div className="size-9 rounded-full bg-muted flex items-center justify-center text-xs font-medium">
             {getDisplayName(comment.profiles).charAt(0).toUpperCase()}
           </div>
         )}
@@ -102,35 +101,36 @@ function CommentItem({ comment, userVote: initialVote, currentUserId, isLoggedIn
           </Link>
           <span className="text-muted-foreground">{timeAgo}</span>
         </div>
-        <p className="mt-1 text-sm whitespace-pre-wrap break-words">{comment.comment_text}</p>
+        <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed">{comment.comment_text}</p>
         <div className="flex items-center gap-2 mt-2">
-          <div className="flex items-center gap-0.5 rounded-md border px-1 py-0.5">
-            <Button
-              variant={userVote === 1 ? "default" : "ghost"}
-              size="icon"
-              className="size-6"
+          <div className="inline-flex items-center rounded-full border bg-card">
+            <button
+              type="button"
               onClick={() => handleVote(1)}
               disabled={loading}
               aria-label="Upvote comment"
               aria-pressed={userVote === 1}
+              className={`inline-flex h-6 items-center gap-1 rounded-l-full px-2 text-xs font-medium nums transition-colors ${
+                userVote === 1 ? "bg-primary/12 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+              }`}
             >
               <ThumbsUp className={`size-3 ${userVote === 1 ? "fill-current" : ""}`} />
-            </Button>
-            <span className="min-w-[2ch] text-center text-xs font-medium tabular-nums">{upvotes}</span>
-          </div>
-          <div className="flex items-center gap-0.5 rounded-md border px-1 py-0.5">
-            <Button
-              variant={userVote === -1 ? "default" : "ghost"}
-              size="icon"
-              className="size-6"
+              {upvotes}
+            </button>
+            <span className="h-3 w-px bg-border" aria-hidden="true" />
+            <button
+              type="button"
               onClick={() => handleVote(-1)}
               disabled={loading}
               aria-label="Downvote comment"
               aria-pressed={userVote === -1}
+              className={`inline-flex h-6 items-center gap-1 rounded-r-full px-2 text-xs font-medium nums transition-colors ${
+                userVote === -1 ? "bg-destructive/10 text-destructive" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+              }`}
             >
               <ThumbsDown className={`size-3 ${userVote === -1 ? "fill-current" : ""}`} />
-            </Button>
-            <span className="min-w-[2ch] text-center text-xs font-medium tabular-nums">{downvotes}</span>
+              {downvotes}
+            </button>
           </div>
           {isOwner && (
             <Button
@@ -230,14 +230,15 @@ export function CommentsSection({
   });
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <MessageSquare className="size-5" />
-          Comments ({comments.length})
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
+    <section>
+      <h2 className="mb-3 flex items-baseline gap-2 text-xl font-bold">
+        <MessageSquare className="size-5 self-center text-muted-foreground" />
+        Discussion
+        <span className="font-mono text-sm font-normal text-muted-foreground">
+          {comments.length}
+        </span>
+      </h2>
+      <div className="panel p-4 sm:p-5">
         {isLoggedIn ? (
           <form onSubmit={handleSubmit} className="mb-4">
             <Textarea
@@ -264,7 +265,7 @@ export function CommentsSection({
           <button
             type="button"
             onClick={() => promptSignIn("join the conversation")}
-            className="mb-4 flex w-full items-center gap-2 rounded-md border border-dashed px-3 py-3 text-left text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+            className="mb-4 flex w-full items-center gap-2 rounded-xl border border-dashed px-4 py-3.5 text-left text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
           >
             <Lock className="size-3.5 shrink-0" />
             Sign in to leave a comment.
@@ -288,7 +289,7 @@ export function CommentsSection({
             ))}
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

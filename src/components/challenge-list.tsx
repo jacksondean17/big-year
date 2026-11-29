@@ -169,10 +169,18 @@ export function ChallengeList({
     });
   }, [selectedCategory, selectedSort, sortDirection, selectedSort2, sortDirection2, viewMode]);
 
-  const categories = useMemo(() => {
-    const cats = [...new Set(challenges.flatMap((c) => c.category))];
-    return cats.sort();
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const c of challenges) {
+      for (const cat of c.category) counts[cat] = (counts[cat] ?? 0) + 1;
+    }
+    return counts;
   }, [challenges]);
+
+  const categories = useMemo(
+    () => Object.keys(categoryCounts).sort(),
+    [categoryCounts]
+  );
 
   const filtered = useMemo(() => {
     let result = challenges.filter((c) => {
@@ -214,6 +222,8 @@ export function ChallengeList({
     completionCounts,
   ]);
 
+  const isFiltered = !!selectedCategory || !!searchQuery;
+
   // Auto-clear sort2 if it matches primary sort
   const handleSortChange = (sort: SortOption) => {
     setSelectedSort(sort);
@@ -229,9 +239,11 @@ export function ChallengeList({
   };
 
   return (
-    <div className="space-y-6">
+    <div>
       <ChallengeFilters
         categories={categories}
+        categoryCounts={categoryCounts}
+        totalCount={challenges.length}
         selectedCategory={selectedCategory}
         searchQuery={searchQuery}
         selectedSort={selectedSort}
@@ -252,12 +264,29 @@ export function ChallengeList({
         onViewModeChange={setViewMode}
       />
 
-      <p className="text-sm text-muted-foreground">
-        {filtered.length} challenge{filtered.length !== 1 ? "s" : ""}
-      </p>
+      {isFiltered && (
+        <div className="mb-4 flex items-center gap-3 text-sm text-muted-foreground">
+          <span>
+            Showing <span className="font-semibold text-foreground nums">{filtered.length}</span> of{" "}
+            <span className="nums">{challenges.length}</span>
+            {selectedCategory && <> in <span className="text-foreground">{selectedCategory}</span></>}
+            {searchQuery && <> matching &ldquo;<span className="text-foreground">{searchQuery}</span>&rdquo;</>}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedCategory(null);
+              setSearchQuery("");
+            }}
+            className="font-medium text-primary hover:underline"
+          >
+            Clear filters
+          </button>
+        </div>
+      )}
 
       {viewMode === "card" ? (
-        <div className="challenge-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="challenge-grid grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((challenge) => {
             const v = voteData[challenge.id] ?? { upvotes: 0, downvotes: 0 };
             return (
@@ -311,9 +340,12 @@ export function ChallengeList({
       )}
 
       {filtered.length === 0 && (
-        <p className="py-12 text-center text-muted-foreground">
-          No challenges match your filters.
-        </p>
+        <div className="panel mt-2 flex flex-col items-center px-6 py-14 text-center">
+          <p className="font-display text-xl font-semibold">No challenges match</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Try a different search or category.
+          </p>
+        </div>
       )}
     </div>
   );

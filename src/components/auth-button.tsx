@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
-import { LogIn, LogOut } from "lucide-react";
+import { ChevronDown, LogIn, LogOut, UserRound } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
 import type { User } from "@supabase/supabase-js";
 import { syncDiscordNickname } from "@/app/actions/discord";
 import { signOut } from "@/app/actions/auth";
@@ -107,14 +108,14 @@ export function AuthButton() {
 
   // Reserve roughly the button's footprint so the header doesn't jump on load.
   if (loading) {
-    return <div className="h-8 w-24 rounded-full bg-muted/60 animate-pulse" aria-hidden="true" />;
+    return <div className="size-9 rounded-full bg-muted animate-pulse" aria-hidden="true" />;
   }
 
   if (!user) {
     return (
       <div className="relative">
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={handleSignIn}>
+          <Button size="sm" onClick={handleSignIn}>
             <LogIn className="size-4" />
             Sign in
           </Button>
@@ -169,24 +170,54 @@ export function AuthButton() {
   const name = user.user_metadata?.full_name || user.email;
   const profileUrl = `/users/${user.id}`;
 
+  const item =
+    "flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-none data-[highlighted]:bg-accent";
+
   return (
-    <div className="flex items-center gap-2">
-      <Link href={profileUrl} className="nav-link">
-        My Profile
-      </Link>
-      {avatarUrl && (
-        <Link href={profileUrl} className="rounded-full">
-          <img
-            src={avatarUrl}
-            alt={name ?? "User"}
-            className="size-7 rounded-full border border-border hover:ring-2 hover:ring-primary/50 transition-shadow"
-          />
-        </Link>
-      )}
-      <Button variant="ghost" size="sm" onClick={handleSignOut}>
-        <LogOut className="size-4" />
-        Sign out
-      </Button>
-    </div>
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>
+        <button
+          type="button"
+          className="group flex items-center gap-1 rounded-full p-0.5 pr-1.5 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+          aria-label="Account menu"
+        >
+          {avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt=""
+              className="size-8 rounded-full border border-border"
+            />
+          ) : (
+            <span className="flex size-8 items-center justify-center rounded-full bg-muted text-sm font-semibold">
+              {String(name ?? "?").charAt(0).toUpperCase()}
+            </span>
+          )}
+          <ChevronDown className="size-3.5 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+        </button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="end"
+          sideOffset={8}
+          className="z-50 min-w-52 rounded-2xl border bg-popover p-1.5 text-popover-foreground shadow-[var(--shadow-lg)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+        >
+          <DropdownMenu.Label className="px-2.5 pt-1.5 pb-2">
+            <span className="eyebrow block">Signed in as</span>
+            <span className="block truncate font-medium">{name}</span>
+          </DropdownMenu.Label>
+          <DropdownMenu.Separator className="my-1 h-px bg-border" />
+          <DropdownMenu.Item asChild className={item}>
+            <Link href={profileUrl}>
+              <UserRound className="size-4 text-muted-foreground" />
+              My profile
+            </Link>
+          </DropdownMenu.Item>
+          <DropdownMenu.Item className={item} onSelect={handleSignOut}>
+            <LogOut className="size-4 text-muted-foreground" />
+            Sign out
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   );
 }

@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Search } from "lucide-react";
 import { UserCard } from "./user-card";
 import { getDisplayName, type UserWithSaveCount, type UserSortOption } from "@/lib/types";
 
@@ -45,49 +44,47 @@ export function UserList({ users, currentUserId }: UserListProps) {
     return result;
   }, [users, searchQuery, selectedSort]);
 
-  return (
-    <div className="space-y-6">
-      <div className="space-y-4">
-        <Input
-          placeholder="Search users..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="max-w-sm"
-        />
+  const sorts: { value: UserSortOption; label: string }[] = [
+    { value: "saves", label: "Most saves" },
+    { value: "name", label: "Name" },
+    { value: "recent", label: "Newest" },
+  ];
 
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-muted-foreground">Sort by</p>
-          <div className="flex flex-wrap gap-1.5">
-            <Button
-              variant={selectedSort === "saves" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setSelectedSort("saves")}
+  return (
+    <div>
+      <div className="filter-bar flex flex-wrap items-center gap-2">
+        <label className="field min-w-0 flex-1 basis-full sm:basis-64 sm:max-w-md">
+          <Search className="size-4 shrink-0 text-muted-foreground" />
+          <input
+            type="search"
+            aria-label="Search users"
+            placeholder="Search people…"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="flex-1"
+          />
+        </label>
+        <div className="segmented sm:ml-auto" role="group" aria-label="Sort by">
+          {sorts.map((o) => (
+            <button
+              key={o.value}
+              type="button"
+              aria-pressed={selectedSort === o.value}
+              onClick={() => setSelectedSort(o.value)}
             >
-              Most Saves
-            </Button>
-            <Button
-              variant={selectedSort === "name" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setSelectedSort("name")}
-            >
-              Name
-            </Button>
-            <Button
-              variant={selectedSort === "recent" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setSelectedSort("recent")}
-            >
-              Newest
-            </Button>
-          </div>
+              {o.label}
+            </button>
+          ))}
         </div>
       </div>
 
-      <p className="text-sm text-muted-foreground">
-        {filtered.length} user{filtered.length !== 1 ? "s" : ""}
-      </p>
+      {searchQuery && (
+        <p className="mb-4 text-sm text-muted-foreground">
+          {filtered.length} match{filtered.length !== 1 ? "es" : ""}
+        </p>
+      )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="challenge-grid grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.map((user) => (
           <UserCard
             key={user.id}
@@ -98,9 +95,9 @@ export function UserList({ users, currentUserId }: UserListProps) {
       </div>
 
       {filtered.length === 0 && (
-        <p className="py-12 text-center text-muted-foreground">
+        <div className="panel px-6 py-14 text-center text-muted-foreground">
           No users match your search.
-        </p>
+        </div>
       )}
     </div>
   );

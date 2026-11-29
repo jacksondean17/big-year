@@ -454,7 +454,7 @@ export function CompletionDialog({
             </p>
           </div>
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-destructive">{error}</p>}
 
           {/* Actions */}
           <div className="flex justify-between gap-2">
@@ -465,7 +465,7 @@ export function CompletionDialog({
                   size="sm"
                   onClick={handleRemove}
                   disabled={isPending}
-                  className="text-red-600 hover:text-red-700"
+                  className="text-destructive hover:text-destructive/80"
                 >
                   <Trash2 className="size-4" />
                   Remove

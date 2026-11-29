@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle, Clock, Target, ExternalLink, ChevronDown } from "lucide-react";
 import { getDisplayName, type ChallengeCompleter, type CompletionStatus } from "@/lib/types";
@@ -38,15 +37,14 @@ export function CompletersList({ completers, completionCount }: CompletersListPr
   };
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <CheckCircle className="size-4" />
-          {completionCount} {completionCount === 1 ? "person has" : "people have"}{" "}
-          completed this challenge
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
+    <section>
+      <h2 className="mb-3 flex items-baseline gap-2 text-xl font-bold">
+        Who&apos;s done it
+        <span className="font-mono text-sm font-normal text-muted-foreground">
+          {completionCount}
+        </span>
+      </h2>
+      <div className="panel p-4">
         <div className="flex flex-wrap gap-3">
           {completers.map((completer) => {
             const Icon = statusIcon[completer.status];
@@ -169,8 +167,8 @@ export function CompletersList({ completers, completionCount }: CompletersListPr
             );
           })}
         </div>
-      </CardContent>
+      </div>
       <ImagePreview src={preview.previewSrc} onClose={preview.close} />
-    </Card>
+    </section>
   );
 }

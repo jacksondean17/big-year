@@ -21,9 +21,8 @@ import {
 import { getCompletionMedia } from "@/lib/media";
 import { getCommentsForChallenge, getUserCommentVotes } from "@/lib/comments";
 import { effectivePoints, getDisplayName } from "@/lib/types";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PointsMedallion } from "@/components/points-medallion";
+import { pointTier } from "@/lib/tiers";
 import { MyListButton } from "@/components/my-list-button";
 import { VoteButton } from "@/components/vote-button";
 import { ChallengeNote } from "@/components/challenge-note";
@@ -31,7 +30,7 @@ import { SaversList } from "@/components/savers-list";
 import { CompletionButton } from "@/components/completion-button";
 import { CompletersList } from "@/components/completers-list";
 import { CommentsSection } from "@/components/comments-section";
-import { CheckCircle2, UserPen } from "lucide-react";
+import { ArrowLeft, Check, Clock, Flag, UserPen } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata({
@@ -105,112 +104,145 @@ export default async function ChallengePage({
     getUserCommentVotes(comments.map((c) => c.id)),
   ]);
 
-  return (
-    <div className="mx-auto max-w-2xl">
-      <Button variant="ghost" size="sm" className="mb-4 -ml-2" asChild>
-        <Link href="/">&larr; Back to challenges</Link>
-      </Button>
+  const tier = pointTier(points);
 
-      <Card
-        className={cn(
-          isCompletedByUser &&
-            "ring-2 ring-amber-500 shadow-[0_0_32px_-4px_rgba(217,119,6,0.65)]"
-        )}
+  return (
+    <div className="mx-auto max-w-6xl">
+      <Link
+        href="/"
+        className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
-        <CardHeader>
-          <div className="flex flex-wrap items-center gap-2">
-            {challenge.category.map((cat) => (
-              <Badge key={cat} variant="outline">{cat}</Badge>
-            ))}
+        <ArrowLeft className="size-4" />
+        All challenges
+      </Link>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-x-12">
+        {/* Title block */}
+        <header className="min-w-0 lg:col-start-1" style={{ animation: "fade-up 0.4s ease both" }}>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="eyebrow">{challenge.category.join(" · ")}</span>
+            <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+              <Clock className="size-3.5" />
+              {challenge.estimated_time}
+            </span>
             {isCompletedByUser && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-600 px-2.5 py-0.5 text-xs font-semibold text-white shadow-sm">
-                <CheckCircle2 className="size-3.5" />
-                Done!
+              <span className="done-stamp static">
+                <Check className="size-3" strokeWidth={3} />
+                You did this
               </span>
             )}
-            <span className="ml-auto inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-base font-semibold text-amber-800">
-              {points != null ? `${points} pts` : "— pts"}
-            </span>
           </div>
+          <h1 className="mt-3 text-[2.2rem] font-bold leading-[1.05] [overflow-wrap:anywhere] sm:text-5xl">
+            {challenge.title}
+          </h1>
           {challenge.submitted_by && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
               {submitterProfile?.avatar_url ? (
-                <img
-                  src={submitterProfile.avatar_url}
-                  alt=""
-                  className="size-5 rounded-full"
-                />
+                <img src={submitterProfile.avatar_url} alt="" className="size-6 rounded-full" />
               ) : (
                 <UserPen className="size-4" />
               )}
-              <span>Submitted by {submitterProfile ? getDisplayName(submitterProfile) : challenge.submitted_by}</span>
+              <span>
+                Submitted by{" "}
+                <span className="font-medium text-foreground">
+                  {submitterProfile ? getDisplayName(submitterProfile) : challenge.submitted_by}
+                </span>
+              </span>
             </div>
           )}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-            <CardTitle className="text-2xl">{challenge.title}</CardTitle>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center shrink-0">
-              <div className="flex items-center gap-2">
-                <VoteButton
+        </header>
+
+        {/* Action panel: after the title on mobile, sticky sidebar on desktop */}
+        <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <div className="space-y-4 lg:sticky lg:top-[calc(var(--header-h)+24px)]">
+            <div
+              className={cn(
+                "panel-deco p-5",
+                isCompletedByUser && "ring-2 ring-gold/60"
+              )}
+            >
+              <div className="relative flex items-center gap-4">
+                <PointsMedallion points={points} size="lg" />
+                <div className="min-w-0">
+                  <p className="eyebrow">{tier.label} tier</p>
+                  <p className="font-display text-2xl font-bold leading-tight">
+                    {points != null ? `${points} points` : "Unscored"}
+                  </p>
+                  <p className="mt-0.5 text-sm text-muted-foreground nums">
+                    {completionCount} completed · {saveCount} saved
+                  </p>
+                </div>
+              </div>
+              <div className="relative mt-5 grid gap-2">
+                <CompletionButton
                   challengeId={challenge.id}
-                  initialUpvotes={voteData.upvotes}
-                  initialDownvotes={voteData.downvotes}
-                  initialUserVote={userVote}
+                  initialCompletion={userCompletion}
+                  initialMedia={completionMedia}
                   isLoggedIn={isLoggedIn}
+                  size="lg"
+                  className="w-full"
                 />
                 <MyListButton
                   challengeId={challenge.id}
                   initialSaved={isSaved}
                   isLoggedIn={isLoggedIn}
+                  size="default"
+                  className="w-full"
                 />
               </div>
-              <CompletionButton
-                challengeId={challenge.id}
-                initialCompletion={userCompletion}
-                initialMedia={completionMedia}
-                isLoggedIn={isLoggedIn}
-              />
+              <div className="relative mt-4 flex items-center justify-between gap-3 border-t border-dashed pt-4">
+                <span className="text-sm text-muted-foreground">Good challenge?</span>
+                <VoteButton
+                  challengeId={challenge.id}
+                  initialUpvotes={voteData.upvotes}
+                  initialDownvotes={voteData.downvotes}
+                  initialUserVote={userVote}
+                  size="default"
+                  isLoggedIn={isLoggedIn}
+                />
+              </div>
+            </div>
+            <div className="hidden lg:block">
+              <SaversList savers={savers} count={saveCount} />
             </div>
           </div>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div>
-            <h2 className="mb-1 text-sm font-medium text-muted-foreground">
-              Description
+        </aside>
+
+        {/* Body */}
+        <div className="min-w-0 space-y-8 lg:col-start-1">
+          <section>
+            <h2 className="eyebrow mb-2">The challenge</h2>
+            <p className="whitespace-pre-line text-lg leading-relaxed [overflow-wrap:anywhere]">
+              {challenge.description}
+            </p>
+          </section>
+
+          <section className="rounded-2xl border border-gold/30 bg-gold-soft/45 p-5">
+            <h2 className="eyebrow mb-2 flex items-center gap-1.5 text-gold-foreground">
+              <Flag className="size-3.5" />
+              How it counts
             </h2>
-            <p className="whitespace-pre-line">{challenge.description}</p>
+            <p className="whitespace-pre-line [overflow-wrap:anywhere]">
+              {challenge.completion_criteria}
+            </p>
+          </section>
+
+          <ChallengeNote challengeId={challenge.id} initialNote={userNote} />
+
+          <CompletersList completers={completers} completionCount={completionCount} />
+
+          <div className="lg:hidden">
+            <SaversList savers={savers} count={saveCount} />
           </div>
 
-          <div>
-            <h2 className="mb-1 text-sm font-medium text-muted-foreground">
-              Estimated Time
-            </h2>
-            <p>{challenge.estimated_time}</p>
-          </div>
-
-          <div>
-            <h2 className="mb-1 text-sm font-medium text-muted-foreground">
-              Completion Criteria
-            </h2>
-            <p className="whitespace-pre-line">{challenge.completion_criteria}</p>
-          </div>
-
-          <ChallengeNote
+          <CommentsSection
             challengeId={challenge.id}
-            initialNote={userNote}
+            initialComments={comments}
+            initialUserVotes={userCommentVotes}
+            currentUserId={user?.id ?? null}
+            isLoggedIn={isLoggedIn}
           />
-        </CardContent>
-      </Card>
-
-      <div className="mt-6 space-y-4">
-        <CompletersList completers={completers} completionCount={completionCount} />
-        <SaversList savers={savers} count={saveCount} />
-        <CommentsSection
-          challengeId={challenge.id}
-          initialComments={comments}
-          initialUserVotes={userCommentVotes}
-          currentUserId={user?.id ?? null}
-          isLoggedIn={isLoggedIn}
-        />
+        </div>
       </div>
     </div>
   );

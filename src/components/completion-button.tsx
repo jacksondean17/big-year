@@ -12,6 +12,8 @@ interface CompletionButtonProps {
   initialCompletion: Completion | null;
   initialMedia: CompletionMedia[];
   isLoggedIn: boolean;
+  size?: "sm" | "default" | "lg";
+  className?: string;
 }
 
 const statusConfig: Record<
@@ -28,6 +30,8 @@ export function CompletionButton({
   initialCompletion,
   initialMedia,
   isLoggedIn,
+  size = "sm",
+  className,
 }: CompletionButtonProps) {
   const [open, setOpen] = useState(false);
   const [completion, setCompletion] = useState<Completion | null>(initialCompletion);
@@ -36,8 +40,8 @@ export function CompletionButton({
   if (!isLoggedIn) {
     return (
       <Button
-        variant="outline"
-        size="sm"
+        size={size}
+        className={className}
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -58,8 +62,9 @@ export function CompletionButton({
   return (
     <>
       <Button
-        variant={config?.variant ?? "outline"}
-        size="sm"
+        variant={config?.variant ?? "default"}
+        size={size}
+        className={className}
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();

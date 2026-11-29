@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { ThumbsUp, ThumbsDown } from "lucide-react";
 import { useSignInPrompt } from "@/components/sign-in-prompt";
 import type { UserVoteType } from "@/lib/types";
@@ -84,50 +84,50 @@ export function VoteButton({
     setLoading(false);
   };
 
-  const iconSize = size === "sm" ? "size-3" : "size-4";
-  const buttonSize = size === "sm" ? "size-6" : "size-8";
+  const iconSize = size === "sm" ? "size-3.5" : "size-4";
+  const half = size === "sm" ? "h-7 px-2 text-xs" : "h-9 px-3 text-sm";
+  const title = isLoggedIn ? undefined : "Sign in to vote";
 
   return (
     <div
-      className="flex items-center gap-1.5"
+      className="inline-flex items-center rounded-full border bg-card shadow-xs"
       onClick={(e) => e.preventDefault()}
     >
-      <div className="flex items-center gap-0.5 rounded-md border px-1 py-0.5">
-        <Button
-          variant={userVote === 1 ? "default" : "ghost"}
-          size="icon"
-          className={buttonSize}
-          onClick={(e) => handleVote(1, e)}
-          aria-label="Upvote"
-          aria-pressed={userVote === 1}
-          title={isLoggedIn ? undefined : "Sign in to vote"}
-        >
-          <ThumbsUp
-            className={`${iconSize} ${userVote === 1 ? "fill-current" : ""}`}
-          />
-        </Button>
-        <span className="min-w-[2ch] text-center text-sm font-medium tabular-nums">
-          {upvotes}
-        </span>
-      </div>
-      <div className="flex items-center gap-0.5 rounded-md border px-1 py-0.5">
-        <Button
-          variant={userVote === -1 ? "default" : "ghost"}
-          size="icon"
-          className={buttonSize}
-          onClick={(e) => handleVote(-1, e)}
-          aria-label="Downvote"
-          aria-pressed={userVote === -1}
-          title={isLoggedIn ? undefined : "Sign in to vote"}
-        >
-          <ThumbsDown
-            className={`${iconSize} ${userVote === -1 ? "fill-current" : ""}`}
-          />
-        </Button>
-        <span className="min-w-[2ch] text-center text-sm font-medium tabular-nums">
-          {downvotes}
-        </span>
-      </div>
+      <button
+        type="button"
+        onClick={(e) => handleVote(1, e)}
+        aria-label="Upvote"
+        aria-pressed={userVote === 1}
+        title={title}
+        className={cn(
+          "inline-flex items-center gap-1.5 rounded-l-full font-medium nums transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+          half,
+          userVote === 1
+            ? "bg-primary/12 text-primary"
+            : "text-muted-foreground hover:bg-accent hover:text-foreground"
+        )}
+      >
+        <ThumbsUp className={cn(iconSize, userVote === 1 && "fill-current")} />
+        {upvotes}
+      </button>
+      <span className="h-4 w-px bg-border" aria-hidden="true" />
+      <button
+        type="button"
+        onClick={(e) => handleVote(-1, e)}
+        aria-label="Downvote"
+        aria-pressed={userVote === -1}
+        title={title}
+        className={cn(
+          "inline-flex items-center gap-1.5 rounded-r-full font-medium nums transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+          half,
+          userVote === -1
+            ? "bg-destructive/10 text-destructive"
+            : "text-muted-foreground hover:bg-accent hover:text-foreground"
+        )}
+      >
+        <ThumbsDown className={cn(iconSize, userVote === -1 && "fill-current")} />
+        {downvotes}
+      </button>
     </div>
   );
 }

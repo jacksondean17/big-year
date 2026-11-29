@@ -101,14 +101,14 @@ export function ChallengeNote({
   if (!isLoggedIn) {
     return (
       <div>
-        <h2 className="mb-1 flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-          <StickyNote className="size-4" />
-          Private Notes
+        <h2 className="eyebrow mb-2 flex items-center gap-1.5">
+          <StickyNote className="size-3.5" />
+          Private notes
         </h2>
         <button
           type="button"
           onClick={() => promptSignIn("keep private notes")}
-          className="flex w-full items-center gap-2 rounded-md border border-dashed px-3 py-3 text-left text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+          className="flex w-full items-center gap-2 rounded-xl border border-dashed px-4 py-3.5 text-left text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
         >
           <Lock className="size-3.5 shrink-0" />
           Sign in to keep private notes on this challenge.
@@ -119,10 +119,10 @@ export function ChallengeNote({
 
   return (
     <div>
-      <div className="mb-1 flex items-center justify-between">
-        <h2 className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-          <StickyNote className="size-4" />
-          Private Notes
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="eyebrow flex items-center gap-1.5">
+          <StickyNote className="size-3.5" />
+          Private notes
         </h2>
         <span className="text-xs text-muted-foreground">
           {saveStatus === "saving" && (
@@ -132,7 +132,7 @@ export function ChallengeNote({
             </span>
           )}
           {saveStatus === "saved" && (
-            <span className="flex items-center gap-1 text-green-600">
+            <span className="flex items-center gap-1 text-primary">
               <Check className="size-3" />
               Saved
             </span>

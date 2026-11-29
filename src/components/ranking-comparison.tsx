@@ -1,14 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -315,7 +307,7 @@ export function RankingComparison({
 
   return (
     <div ref={containerRef}>
-      <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-stretch">
+      <div className="grid grid-cols-1 items-stretch gap-3 md:grid-cols-[1fr_auto_1fr] md:gap-5">
         <ComparisonCard
           challenge={left}
           side="left"
@@ -326,7 +318,7 @@ export function RankingComparison({
         />
 
         <div className="flex items-center justify-center">
-          <span className="font-display text-2xl font-bold text-muted-foreground select-none">
+          <span className="flex size-12 select-none items-center justify-center rounded-full border bg-card font-display text-lg font-bold italic text-muted-foreground shadow-[var(--shadow-md)] md:size-14">
             vs
           </span>
         </div>
@@ -341,8 +333,8 @@ export function RankingComparison({
         />
       </div>
 
-      <div className="flex flex-col items-center gap-3 mt-6">
-        <div className="flex items-center gap-3">
+      <div className="mt-8 flex flex-col items-center gap-4">
+        <div className="flex flex-wrap items-center justify-center gap-2">
           <Button
             variant="ghost"
             size="sm"
@@ -350,8 +342,8 @@ export function RankingComparison({
             disabled={busy || history.length === 0}
             className="text-muted-foreground"
           >
-            <Undo2 className="size-3.5 mr-1" />
-            Undo <span className="text-muted-foreground/60">(Ctrl+Z)</span>
+            <Undo2 className="size-3.5" />
+            Undo <span className="kbd ml-1 hidden sm:inline-flex">Ctrl Z</span>
           </Button>
           <Button
             variant="ghost"
@@ -360,7 +352,7 @@ export function RankingComparison({
             disabled={busy}
             className="text-muted-foreground"
           >
-            Skip (S)
+            Skip <span className="kbd ml-1 hidden sm:inline-flex">S</span>
           </Button>
           {isDev && (
             <Button
@@ -372,8 +364,8 @@ export function RankingComparison({
             </Button>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">
-          Comparison #{comparisonCount + 1} &middot; {remainingPairs} pairs
+        <p className="rounded-full bg-muted px-3 py-1 font-mono text-xs text-muted-foreground nums">
+          Comparison #{comparisonCount + 1} &middot; {remainingPairs.toLocaleString()} pairs
           remaining
         </p>
         <Button
@@ -424,53 +416,41 @@ function ComparisonCard({
     <button
       onClick={onPick}
       disabled={disabled}
-      className={`text-left transition-all duration-300 ease-out ${
+      className={`group rounded-[1.25rem] text-left transition-all duration-300 ease-out focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring ${
         isWinner
           ? "scale-110 opacity-0"
           : isLoser
           ? "scale-90 opacity-0"
-          : "hover:-translate-y-1 hover:shadow-lg"
+          : "hover:-translate-y-1"
       } ${disabled && !isWinner && !isLoser ? "pointer-events-none" : ""}`}
     >
-      <Card className="h-full">
-        <CardHeader className="pb-3">
-          <div className="flex items-start justify-between gap-2">
-            <CardTitle className="text-base leading-tight">
-              {challenge.title}
-            </CardTitle>
-            <span className="text-xs text-muted-foreground font-mono shrink-0">
-              {side === "left" ? "← 1" : "2 →"}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            {challenge.category.map((cat) => (
-              <Badge key={cat} variant="outline" className="text-xs">
-                {cat}
-              </Badge>
-            ))}
-          </div>
-        </CardHeader>
-        <CardContent>
-          <CardDescription className="whitespace-normal break-words">
-            {challenge.description}
-          </CardDescription>
-          <div className="mt-2 flex items-center justify-between">
-            <p className="text-xs text-muted-foreground">
-              {challenge.estimated_time}
-            </p>
-            <a
-              href={`/challenges/${challenge.id}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
-            >
-              <span className="text-[10px] opacity-50 font-mono">#{challenge.id}</span>
-              <ExternalLink className="size-3" />
-            </a>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="panel flex h-full flex-col p-5 transition-[border-color,box-shadow] duration-200 group-hover:border-primary/50 group-hover:shadow-[var(--shadow-lg)] sm:p-6">
+        <div className="flex items-center justify-between gap-2">
+          <span className="eyebrow truncate">{challenge.category.join(" · ")}</span>
+          <span className="kbd hidden shrink-0 md:inline-flex" aria-hidden="true">
+            {side === "left" ? "←" : "→"}
+          </span>
+        </div>
+        <h3 className="mt-2 text-xl font-bold leading-snug [overflow-wrap:anywhere] sm:text-2xl">
+          {challenge.title}
+        </h3>
+        <p className="mt-3 whitespace-normal leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+          {challenge.description}
+        </p>
+        <div className="mt-auto flex items-center justify-between pt-4 text-xs text-muted-foreground">
+          <span>{challenge.estimated_time}</span>
+          <a
+            href={`/challenges/${challenge.id}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="flex items-center gap-1 transition-colors hover:text-foreground"
+          >
+            <span className="font-mono text-[10px] opacity-60">#{challenge.id}</span>
+            <ExternalLink className="size-3" />
+          </a>
+        </div>
+      </div>
     </button>
   );
 }

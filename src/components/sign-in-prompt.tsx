@@ -3,7 +3,6 @@
 import { createContext, useCallback, useContext, useState } from "react";
 import { Lock, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -79,13 +78,13 @@ export function SignInRequired({
   const [redirecting, setRedirecting] = useState(false);
 
   return (
-    <Card>
-      <CardContent className="flex flex-col items-center px-6 py-10 text-center">
-        <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <Lock className="size-5" />
+    <section className="panel-deco">
+      <div className="relative flex flex-col items-center px-6 py-12 text-center">
+        <div className="mb-5 flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+          <Lock className="size-6" />
         </div>
-        <h2 className="mb-2 text-xl font-semibold">{title}</h2>
-        <p className="mb-6 max-w-sm text-muted-foreground">{children}</p>
+        <h2 className="mb-2 text-2xl font-bold">{title}</h2>
+        <p className="mb-7 max-w-sm text-muted-foreground">{children}</p>
         <Button
           size="lg"
           disabled={redirecting}
@@ -97,7 +96,36 @@ export function SignInRequired({
           <LogIn className="size-4" />
           {redirecting ? "Redirecting to Discord…" : "Sign in with Discord"}
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
+  );
+}
+
+/** Standalone "Sign in with Discord" button for server-rendered pages. */
+export function SignInButton({
+  label = "Sign in with Discord",
+  returnTo,
+  size = "lg",
+  className,
+}: {
+  label?: string;
+  returnTo?: string;
+  size?: "sm" | "default" | "lg";
+  className?: string;
+}) {
+  const [redirecting, setRedirecting] = useState(false);
+  return (
+    <Button
+      size={size}
+      className={className}
+      disabled={redirecting}
+      onClick={() => {
+        setRedirecting(true);
+        signInWithDiscord(returnTo);
+      }}
+    >
+      <LogIn className="size-4" />
+      {redirecting ? "Redirecting to Discord…" : label}
+    </Button>
   );
 }

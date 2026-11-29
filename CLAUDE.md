@@ -11,7 +11,7 @@ A personal challenge tracker web app for "The Big Year" - a collection of meanin
 - **Framework**: Next.js 16 with App Router (React 19)
 - **Database**: Supabase (PostgreSQL with RLS)
 - **Auth**: Supabase Auth via Discord OAuth
-- **Styling**: Tailwind CSS v4, Radix UI primitives, custom art-deco theme
+- **Styling**: Tailwind CSS v4, Radix UI primitives, warm "editorial deco" theme with automatic dark mode (see Design System below)
 - **Fonts**: Fraunces (display), Spectral (body), JetBrains Mono
 
 ## Database Schema
@@ -68,9 +68,11 @@ src/
 │   ├── completion-dialog.tsx # Completion form with status, note, media upload
 │   ├── completers-list.tsx   # Who completed a challenge
 │   ├── auth-button.tsx       # Login/logout
-│   ├── site-nav.tsx          # Shared nav link list (desktop + mobile), active state, lock hints for guests
-│   ├── sign-in-prompt.tsx    # SignInPromptProvider + useSignInPrompt() dialog, SignInRequired card
-│   ├── guest-banner.tsx      # Home-page guest notice + failed-login (?auth_error) message
+│   ├── site-nav.tsx          # Desktop nav links + mobile bottom tab bar ("More" sheet), lock hints for guests
+│   ├── sign-in-prompt.tsx    # SignInPromptProvider + useSignInPrompt() dialog, SignInRequired card, SignInButton
+│   ├── home-hero.tsx         # Home top panel: GuestHero (intro + tier key + ?auth_error) / MemberHero (personal stats)
+│   ├── points-medallion.tsx  # Tier-colored points badge used on cards, detail page
+│   ├── profile-tabs.tsx      # Client tab switcher for profile sections
 │   ├── calendar-subscribe-buttons.tsx  # Google/iCal/Outlook subscribe buttons
 │   ├── ranking-comparison.tsx # Pairwise point-judge UI with adaptive matcher
 │   ├── admin/benchmark-lab.tsx # DB-backed benchmark → points mapping editor in /admin/rankings
@@ -96,6 +98,9 @@ src/
 │   ├── discord.ts            # Discord API (get guild nickname)
 │   ├── bradley-terry.ts      # MM-iteration BT ranking (pure TS, runs server-side)
 │   ├── benchmark-mapping.ts  # Pure interpolate / effectiveLnTheta / projectPoints helpers (shared client+server)
+│   ├── tiers.ts              # pointTier(points) → visual tier 1–5 (Spark/Venture/Quest/Odyssey/Legend)
+│   ├── sign-in.ts            # signInWithDiscord(returnTo?): client-side OAuth start
+│   ├── auth-constants.ts     # RETURN_TO_COOKIE (shared by sign-in.ts and /auth/callback)
 │   └── types.ts              # TypeScript interfaces
 supabase/
 ├── migrations/               # Numbered SQL migrations (schema evolution)
@@ -154,6 +159,19 @@ The "Projected" column is a live preview from in-memory state. The "Mapped" colu
 
 User-facing point totals still read `challenges.points` (trigger-computed from dimensions). `mapped_points` is populated but no view reads it yet — that cutover is a future migration.
 
+## Design System
+
+All styling lives in `src/app/globals.css` plus Tailwind classes. Key rules:
+
+- **Use tokens, not raw colors.** `bg-card`, `text-muted-foreground`, `border-border`, `text-primary`, `bg-gold-soft`, `text-gold`, etc. Hard-coded Tailwind palette colors (`bg-amber-100`) break in dark mode.
+- **Dark mode** follows the OS via an inline script in `layout.tsx` that toggles `.dark` on `<html>`. `/admin` is deliberately kept light (its charts/tables use hard-coded light palettes). Dark tokens live in the `.dark {}` block.
+- **Brainrot mode** sets `.brainrot` on `<html>`; its token block is unlayered and placed after `.dark` so it always wins.
+- **Surfaces:** `.panel` (plain card surface), `.panel-deco` (hero panels only: gradient wash + inner gold frame), `.challenge-card` (challenge grid items; `data-done` adds the gold completed treatment).
+- **Point tiers:** `pointTier()` in `lib/tiers.ts` maps points → tier 1–5; `.medallion[data-tier]` colors it. Thresholds come from the live distribution (median ≈ 29, p90 ≈ 111).
+- **Small type:** `.eyebrow` (mono uppercase label), `.stat` / `.stat-value` / `.stat-label`, `.kbd`, `.chip`, `.segmented`, `.field` (pill input/select wrapper).
+- **Layout shell:** sticky `.site-header` (height `--header-h`), sticky `.filter-bar` on md+, `.tab-bar` bottom nav on mobile (so `<main>` has extra bottom padding below md).
+- Use `overflow-x: clip` (not `hidden`) on html/body: `hidden` turns body into a scroll container and breaks every `position: sticky`.
+
 ## Challenge Data Structure
 
 ```typescript
@@ -176,7 +194,7 @@ interface Challenge {
 
 - **Add new challenge fields**: Update migration, types.ts, seed script, and relevant components
 - **Modify auth flow**: Check `src/app/auth/callback/route.ts` and `src/components/auth-button.tsx`
-- **Change styling**: Main theme in `src/app/globals.css`, Tailwind in component classes
+- **Change styling**: Tokens + component classes in `src/app/globals.css` (see Design System), Tailwind in component classes
 - **Add new page**: Create in `src/app/`, use server components for data, extract client components as needed
 
 ---

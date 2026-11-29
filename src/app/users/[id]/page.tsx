@@ -9,15 +9,13 @@ import { getSaveCounts } from "@/lib/savers";
 import { getUserChallengeIds } from "@/lib/my-list";
 import { getUserNoteChallengeIds } from "@/lib/notes";
 import { getCompletionsForUser } from "@/lib/completions";
-import type { CompletionStatus } from "@/lib/types";
+import type { Challenge } from "@/lib/types";
 import { getUserLeagueInfo } from "@/lib/leaderboard";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChallengeCard } from "@/components/challenge-card";
 import { LeagueBadge } from "@/components/league-badge";
-import { Bookmark } from "lucide-react";
+import { ProfileTabs, type ProfileTab } from "@/components/profile-tabs";
+import { ArrowLeft } from "lucide-react";
 
 export default async function UserProfilePage({
   params,
@@ -71,206 +69,138 @@ export default async function UserProfilePage({
   ];
   const submitterNames = await getSubmitterDisplayNames(submitterUsernames);
 
-  return (
-    <div className="mx-auto max-w-4xl">
-      <Button variant="ghost" size="sm" className="mb-4 -ml-2" asChild>
-        <Link href="/users">&larr; Back to users</Link>
-      </Button>
+  const renderGrid = (list: Challenge[], empty: string) =>
+    list.length > 0 ? (
+      <div className="challenge-grid grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+        {list.map((challenge) => (
+          <ChallengeCard
+            key={challenge.id}
+            challenge={challenge}
+            isSaved={myListIds.has(challenge.id)}
+            upvotes={voteDataMap[challenge.id]?.upvotes ?? 0}
+            downvotes={voteDataMap[challenge.id]?.downvotes ?? 0}
+            userVote={(userVoteMap[challenge.id] as 1 | -1) ?? null}
+            hasNote={noteIds.has(challenge.id)}
+            saveCount={saveCountMap[challenge.id] ?? 0}
+            submitterDisplayName={challenge.submitted_by ? submitterNames[challenge.submitted_by] : undefined}
+            isLoggedIn={isLoggedIn}
+          />
+        ))}
+      </div>
+    ) : (
+      <div className="panel px-6 py-14 text-center text-muted-foreground">{empty}</div>
+    );
 
-      <Card className="mb-8">
-        <CardHeader>
-          <div className="flex items-center gap-4">
-            <Avatar className="size-16">
+  const saved = savedChallenges.map(({ challenges: c }) => c);
+  const tabs: ProfileTab[] = isOwnProfile
+    ? [
+        {
+          id: "saved",
+          label: "Saved",
+          count: saved.length,
+          content: renderGrid(saved, "You haven't saved any challenges yet."),
+        },
+        ...(inProgress.length > 0
+          ? [{
+              id: "in-progress",
+              label: "In progress",
+              count: inProgress.length,
+              content: renderGrid(inProgress.map((c) => c.challenge), ""),
+            }]
+          : []),
+        ...(planned.length > 0
+          ? [{
+              id: "planned",
+              label: "Planned",
+              count: planned.length,
+              content: renderGrid(planned.map((c) => c.challenge), ""),
+            }]
+          : []),
+        {
+          id: "completed",
+          label: "Completed",
+          count: completed.length,
+          content: renderGrid(
+            completed.map((c) => c.challenge),
+            "You haven't completed any challenges yet."
+          ),
+        },
+      ]
+    : [
+        {
+          id: "saved",
+          label: "Saved",
+          count: saved.length,
+          content: renderGrid(saved, "This user hasn't saved any challenges yet."),
+        },
+        {
+          id: "completed",
+          label: "Recent completions",
+          content: renderGrid(
+            completed.map((c) => c.challenge),
+            "This user hasn't completed any challenges yet."
+          ),
+        },
+      ];
+
+  const name = getDisplayName(userProfile);
+  const stats: { label: string; value: string | number }[] = isOwnProfile
+    ? [
+        { label: "Points", value: leagueInfo?.total_points ?? 0 },
+        { label: "Rank", value: leagueInfo ? `#${leagueInfo.rank}` : "—" },
+        { label: "Completed", value: completed.length },
+        { label: "In progress", value: inProgress.length },
+        { label: "Saved", value: saved.length },
+      ]
+    : [
+        { label: "Completed", value: leagueInfo?.completed_count ?? completed.length },
+        { label: "Saved", value: saved.length },
+      ];
+
+  return (
+    <div className="mx-auto max-w-6xl">
+      <Link
+        href="/users"
+        className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ArrowLeft className="size-4" />
+        All users
+      </Link>
+
+      <section className="panel-deco mb-8 px-6 py-6 sm:px-8 sm:py-8">
+        <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-5">
+            <Avatar className="size-20 border-4 border-card shadow-[var(--shadow-md)] sm:size-24">
               {userProfile.avatar_url && (
-                <AvatarImage
-                  src={userProfile.avatar_url}
-                  alt={getDisplayName(userProfile)}
-                />
+                <AvatarImage src={userProfile.avatar_url} alt={name} />
               )}
-              <AvatarFallback className="text-2xl">
-                {getDisplayName(userProfile).charAt(0).toUpperCase()}
+              <AvatarFallback className="text-3xl">
+                {name.charAt(0).toUpperCase()}
               </AvatarFallback>
             </Avatar>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <CardTitle className="text-2xl">
-                  {getDisplayName(userProfile)}
-                </CardTitle>
-                {isOwnProfile && (
-                  <Badge variant="secondary">This is you</Badge>
-                )}
-                {leagueInfo && (
-                  <LeagueBadge league={leagueInfo.league} />
-                )}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                {isOwnProfile && <span className="eyebrow">This is you</span>}
+                {leagueInfo && <LeagueBadge league={leagueInfo.league} />}
               </div>
-              <div className="flex items-center gap-3 text-muted-foreground mt-1">
-                <div className="flex items-center gap-1">
-                  <Bookmark className="size-4" />
-                  <span>
-                    {savedChallenges.length}{" "}
-                    {savedChallenges.length === 1 ? "challenge" : "challenges"} saved
-                  </span>
-                </div>
-                {isOwnProfile && leagueInfo && (
-                  <span className="font-semibold text-amber-800">
-                    {leagueInfo.total_points} pts
-                  </span>
-                )}
-              </div>
+              <h1 className="mt-1 text-3xl font-bold leading-tight [overflow-wrap:anywhere] sm:text-4xl">
+                {name}
+              </h1>
             </div>
           </div>
-        </CardHeader>
-      </Card>
 
-      <section className="mb-8">
-        <h2 className="text-xl font-semibold mb-4">
-          Saved Challenges ({savedChallenges.length})
-        </h2>
-        {savedChallenges.length > 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {savedChallenges.map(({ challenges: challenge }) => (
-              <ChallengeCard
-                key={challenge.id}
-                challenge={challenge}
-                isSaved={myListIds.has(challenge.id)}
-                upvotes={voteDataMap[challenge.id]?.upvotes ?? 0}
-                downvotes={voteDataMap[challenge.id]?.downvotes ?? 0}
-                userVote={(userVoteMap[challenge.id] as 1 | -1) ?? null}
-                hasNote={noteIds.has(challenge.id)}
-                saveCount={saveCountMap[challenge.id] ?? 0}
-                submitterDisplayName={challenge.submitted_by ? submitterNames[challenge.submitted_by] : undefined}
-                isLoggedIn={isLoggedIn}
-              />
+          <div className="flex flex-wrap gap-x-8 gap-y-4">
+            {stats.map((s) => (
+              <div key={s.label} className="stat">
+                <span className="stat-value">{s.value}</span>
+                <span className="stat-label">{s.label}</span>
+              </div>
             ))}
           </div>
-        ) : (
-          <Card>
-            <CardContent className="py-12 text-center">
-              <p className="text-muted-foreground">
-                {isOwnProfile
-                  ? "You haven't saved any challenges yet."
-                  : "This user hasn't saved any challenges yet."}
-              </p>
-            </CardContent>
-          </Card>
-        )}
+        </div>
       </section>
 
-      {isOwnProfile ? (
-        <>
-          {inProgress.length > 0 && (
-            <section className="mb-8">
-              <h2 className="text-xl font-semibold mb-4">
-                In Progress ({inProgress.length})
-              </h2>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {inProgress.map(({ challenge }) => (
-                  <ChallengeCard
-                    key={challenge.id}
-                    challenge={challenge}
-                    isSaved={myListIds.has(challenge.id)}
-                    upvotes={voteDataMap[challenge.id]?.upvotes ?? 0}
-                    downvotes={voteDataMap[challenge.id]?.downvotes ?? 0}
-                    userVote={(userVoteMap[challenge.id] as 1 | -1) ?? null}
-                    hasNote={noteIds.has(challenge.id)}
-                    saveCount={saveCountMap[challenge.id] ?? 0}
-                    submitterDisplayName={challenge.submitted_by ? submitterNames[challenge.submitted_by] : undefined}
-                    isLoggedIn={isLoggedIn}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
-
-          {planned.length > 0 && (
-            <section className="mb-8">
-              <h2 className="text-xl font-semibold mb-4">
-                Planned ({planned.length})
-              </h2>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {planned.map(({ challenge }) => (
-                  <ChallengeCard
-                    key={challenge.id}
-                    challenge={challenge}
-                    isSaved={myListIds.has(challenge.id)}
-                    upvotes={voteDataMap[challenge.id]?.upvotes ?? 0}
-                    downvotes={voteDataMap[challenge.id]?.downvotes ?? 0}
-                    userVote={(userVoteMap[challenge.id] as 1 | -1) ?? null}
-                    hasNote={noteIds.has(challenge.id)}
-                    saveCount={saveCountMap[challenge.id] ?? 0}
-                    submitterDisplayName={challenge.submitted_by ? submitterNames[challenge.submitted_by] : undefined}
-                    isLoggedIn={isLoggedIn}
-                  />
-                ))}
-              </div>
-            </section>
-          )}
-
-          <section>
-            <h2 className="text-xl font-semibold mb-4">
-              Completed{completed.length > 0 ? ` (${completed.length})` : ""}
-            </h2>
-            {completed.length > 0 ? (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {completed.map(({ challenge }) => (
-                  <ChallengeCard
-                    key={challenge.id}
-                    challenge={challenge}
-                    isSaved={myListIds.has(challenge.id)}
-                    upvotes={voteDataMap[challenge.id]?.upvotes ?? 0}
-                    downvotes={voteDataMap[challenge.id]?.downvotes ?? 0}
-                    userVote={(userVoteMap[challenge.id] as 1 | -1) ?? null}
-                    hasNote={noteIds.has(challenge.id)}
-                    saveCount={saveCountMap[challenge.id] ?? 0}
-                    submitterDisplayName={challenge.submitted_by ? submitterNames[challenge.submitted_by] : undefined}
-                    isLoggedIn={isLoggedIn}
-                  />
-                ))}
-              </div>
-            ) : (
-              <Card>
-                <CardContent className="py-12 text-center">
-                  <p className="text-muted-foreground">
-                    You haven&apos;t completed any challenges yet.
-                  </p>
-                </CardContent>
-              </Card>
-            )}
-          </section>
-        </>
-      ) : (
-        <section>
-          <h2 className="text-xl font-semibold mb-4">
-            Recent Completions{completed.length > 0 ? ` (${completed.length})` : ""}
-          </h2>
-          {completed.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {completed.map(({ challenge }) => (
-                <ChallengeCard
-                  key={challenge.id}
-                  challenge={challenge}
-                  isSaved={myListIds.has(challenge.id)}
-                  upvotes={voteDataMap[challenge.id]?.upvotes ?? 0}
-                  downvotes={voteDataMap[challenge.id]?.downvotes ?? 0}
-                  userVote={(userVoteMap[challenge.id] as 1 | -1) ?? null}
-                  hasNote={noteIds.has(challenge.id)}
-                  saveCount={saveCountMap[challenge.id] ?? 0}
-                  submitterDisplayName={challenge.submitted_by ? submitterNames[challenge.submitted_by] : undefined}
-                  isLoggedIn={isLoggedIn}
-                />
-              ))}
-            </div>
-          ) : (
-            <Card>
-              <CardContent className="py-12 text-center">
-                <p className="text-muted-foreground">
-                  This user hasn&apos;t completed any challenges yet.
-                </p>
-              </CardContent>
-            </Card>
-          )}
-        </section>
-      )}
+      <ProfileTabs tabs={tabs} />
     </div>
   );
 }

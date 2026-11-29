@@ -7,7 +7,7 @@ import { Challenge, effectivePoints } from "@/lib/types";
 import type { SortOption, SortDirection, UserVoteType } from "@/lib/types";
 import { MyListButton } from "@/components/my-list-button";
 import { VoteButton } from "@/components/vote-button";
-import { cn } from "@/lib/utils";
+import { pointTier } from "@/lib/tiers";
 
 const columns: { key: SortOption | "title" | "category" | "save"; label: string; hideOnMobile?: boolean }[] = [
   { key: "points", label: "Pts" },
@@ -117,28 +117,30 @@ export function ChallengeTableRow({
 
   return (
     <div
-      className={cn(
-        "challenge-table-row group",
-        isCompletedByUser &&
-          "ring-1 ring-amber-500 bg-amber-100/40 shadow-[inset_0_0_16px_-6px_rgba(217,119,6,0.55)]"
-      )}
+      className="challenge-table-row group"
+      data-done={isCompletedByUser || undefined}
     >
       <Link
         href={`/challenges/${challenge.id}`}
-        className="flex items-center gap-2 pl-3 pr-28 py-2.5 transition-colors hover:bg-accent/50"
+        className="flex items-center gap-2 pl-3 pr-28 py-3 transition-colors hover:bg-accent/50"
       >
         {/* Points */}
-        <span className="w-12 text-right text-sm font-semibold font-mono">
-          <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-            {effectivePoints(challenge) ?? "—"}
+        <span className="w-12 flex justify-end">
+          <span
+            className="medallion h-7 w-11 rounded-lg"
+            data-tier={pointTier(effectivePoints(challenge)).tier}
+          >
+            <span className="medallion-value text-sm">
+              {effectivePoints(challenge) ?? "—"}
+            </span>
           </span>
         </span>
 
         {/* Title */}
-        <span className="flex-1 min-w-0 truncate text-sm font-medium font-display flex items-center gap-1.5">
+        <span className="flex-1 min-w-0 truncate text-[0.95rem] font-semibold font-display flex items-center gap-1.5 group-hover:text-primary transition-colors">
           {isCompletedByUser && (
             <CheckCircle2
-              className="size-4 shrink-0 text-amber-600"
+              className="size-4 shrink-0 text-gold"
               aria-label="Done"
             />
           )}

@@ -1,13 +1,21 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { LayoutGrid, List } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+  ArrowDownWideNarrow,
+  ArrowUpDown,
+  ArrowUpNarrowWide,
+  LayoutGrid,
+  List,
+  Search,
+  X,
+} from "lucide-react";
 import type { SortOption, SortDirection, ViewMode } from "@/lib/types";
 
 interface ChallengeFiltersProps {
   categories: string[];
+  categoryCounts?: Record<string, number>;
+  totalCount?: number;
   selectedCategory: string | null;
   searchQuery: string;
   selectedSort: SortOption;
@@ -25,8 +33,8 @@ interface ChallengeFiltersProps {
 }
 
 const sortOptions: { value: SortOption; label: string }[] = [
-  { value: "default", label: "Default" },
-  { value: "new", label: "New" },
+  { value: "default", label: "Default order" },
+  { value: "new", label: "Newest" },
   { value: "popular", label: "Upvotes" },
   { value: "saves", label: "Saves" },
   { value: "controversial", label: "Controversial" },
@@ -35,8 +43,33 @@ const sortOptions: { value: SortOption; label: string }[] = [
   { value: "time", label: "Time" },
 ];
 
+function DirectionToggle({
+  direction,
+  onToggle,
+  label,
+}: {
+  direction: SortDirection;
+  onToggle: () => void;
+  label: string;
+}) {
+  const Icon = direction === "desc" ? ArrowDownWideNarrow : ArrowUpNarrowWide;
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      className="inline-flex size-[2.4rem] shrink-0 items-center justify-center rounded-full border border-input bg-card text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      aria-label={`${label}: ${direction === "desc" ? "descending" : "ascending"}. Click to reverse.`}
+      title={direction === "desc" ? "Descending" : "Ascending"}
+    >
+      <Icon className="size-4" />
+    </button>
+  );
+}
+
 export function ChallengeFilters({
   categories,
+  categoryCounts,
+  totalCount,
   selectedCategory,
   searchQuery,
   selectedSort,
@@ -59,17 +92,13 @@ export function ChallengeFilters({
     setDraft(searchQuery);
   }, [searchQuery]);
 
-  // Filter as you type; the Search button / Enter still commit immediately.
+  // Filter as you type; Enter commits immediately.
   useEffect(() => {
     if (draft === searchQuery) return;
     const t = setTimeout(() => onSearchChange(draft), 200);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft]);
-
-  const submitSearch = () => {
-    if (draft !== searchQuery) onSearchChange(draft);
-  };
 
   const clearSearch = () => {
     setDraft("");
@@ -81,155 +110,137 @@ export function ChallengeFilters({
   );
 
   return (
-    <div className="challenge-filters space-y-4">
-      <div className="flex items-center gap-2">
-        <div className="flex max-w-sm flex-1 gap-2">
-          <Input
+    <div className="filter-bar">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="field min-w-0 flex-1 basis-full sm:basis-64 sm:max-w-md">
+          <Search className="size-4 shrink-0 text-muted-foreground" />
+          <input
             type="search"
             aria-label="Search challenges"
-            placeholder="Search challenges..."
+            placeholder={totalCount ? `Search ${totalCount} challenges…` : "Search challenges…"}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
-                submitSearch();
+                onSearchChange(draft);
+              } else if (e.key === "Escape" && draft) {
+                e.preventDefault();
+                clearSearch();
               }
             }}
+            className="flex-1"
           />
-          <Button type="button" size="sm" onClick={submitSearch}>
-            Search
-          </Button>
-          {searchQuery && (
-            <Button type="button" variant="outline" size="sm" onClick={clearSearch}>
-              Clear
-            </Button>
-          )}
-        </div>
-        <div className="ml-auto flex gap-1">
-          <Button
-            variant={viewMode === "card" ? "default" : "outline"}
-            size="sm"
-            onClick={() => onViewModeChange("card")}
-            aria-pressed={viewMode === "card"}
-            aria-label="Card view"
-            className="px-2"
-          >
-            <LayoutGrid className="size-4" />
-          </Button>
-          <Button
-            variant={viewMode === "table" ? "default" : "outline"}
-            size="sm"
-            onClick={() => onViewModeChange("table")}
-            aria-pressed={viewMode === "table"}
-            aria-label="Table view"
-            className="px-2"
-          >
-            <List className="size-4" />
-          </Button>
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <p className="text-sm font-medium text-muted-foreground">Category</p>
-        <div className="flex flex-wrap gap-1.5">
-          <Button
-            variant={selectedCategory === null ? "default" : "outline"}
-            size="sm"
-            aria-pressed={selectedCategory === null}
-            onClick={() => onCategoryChange(null)}
-          >
-            All
-          </Button>
-          {categories.map((cat) => (
-            <Button
-              key={cat}
-              variant={selectedCategory === cat ? "default" : "outline"}
-              size="sm"
-              aria-pressed={selectedCategory === cat}
-              onClick={() =>
-                onCategoryChange(selectedCategory === cat ? null : cat)
-              }
+          {(draft || searchQuery) && (
+            <button
+              type="button"
+              onClick={clearSearch}
+              aria-label="Clear search"
+              className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
             >
-              {cat}
-            </Button>
-          ))}
-        </div>
-      </div>
+              <X className="size-3.5" />
+            </button>
+          )}
+        </label>
 
-      <div className="space-y-2">
-        <p className="text-sm font-medium text-muted-foreground">Sort by</p>
-        <div className="flex flex-wrap gap-1.5">
-          {sortOptions.map(({ value, label }) => {
-            const isActive = selectedSort === value;
-            return (
-              <Button
-                key={value}
-                variant={isActive ? "default" : "outline"}
-                size="sm"
-                aria-pressed={isActive}
-                onClick={() => {
-                  if (isActive && value !== "default") {
-                    onSortDirectionToggle();
-                  } else {
-                    onSortChange(value);
-                  }
-                }}
-              >
-                {label}
-                {isActive && value !== "default" && (
-                  <span className="ml-1">
-                    {sortDirection === "desc" ? "▼" : "▲"}
-                  </span>
-                )}
-              </Button>
-            );
-          })}
-        </div>
-      </div>
-
-      {selectedSort !== "default" && (
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-muted-foreground">then by</p>
-          <div className="flex flex-wrap gap-1.5">
-            {secondarySortOptions.map(({ value, label }) => {
-              const isActive = selectedSort2 === value;
-              return (
-                <Button
-                  key={value}
-                  variant={isActive ? "secondary" : "outline"}
-                  size="sm"
-                  aria-pressed={isActive}
-                  onClick={() => {
-                    if (isActive) {
-                      onSort2DirectionToggle();
-                    } else {
-                      onSort2Change(value);
-                    }
-                  }}
-                >
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+          <label className="field pr-2">
+            <ArrowUpDown className="size-4 shrink-0 text-muted-foreground" />
+            <span className="sr-only">Sort by</span>
+            <select
+              value={selectedSort}
+              onChange={(e) => onSortChange(e.target.value as SortOption)}
+            >
+              {sortOptions.map(({ value, label }) => (
+                <option key={value} value={value}>
                   {label}
-                  {isActive && (
-                    <span className="ml-1">
-                      {sortDirection2 === "desc" ? "▼" : "▲"}
-                    </span>
-                  )}
-                </Button>
-              );
-            })}
-            {selectedSort2 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onSort2Change(null)}
-                className="text-muted-foreground"
+                </option>
+              ))}
+            </select>
+          </label>
+          {selectedSort !== "default" && (
+            <DirectionToggle
+              direction={sortDirection}
+              onToggle={onSortDirectionToggle}
+              label="Sort direction"
+            />
+          )}
+
+          {selectedSort !== "default" && (
+            <label className="field pr-2">
+              <span className="text-xs text-muted-foreground">then</span>
+              <select
+                aria-label="Then sort by"
+                value={selectedSort2 ?? ""}
+                onChange={(e) =>
+                  onSort2Change((e.target.value || null) as SortOption | null)
+                }
               >
-                Clear
-              </Button>
-            )}
+                <option value="">—</option>
+                {secondarySortOptions.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {selectedSort2 && (
+            <DirectionToggle
+              direction={sortDirection2}
+              onToggle={onSort2DirectionToggle}
+              label="Secondary sort direction"
+            />
+          )}
+
+          <div className="segmented" role="group" aria-label="View">
+            <button
+              type="button"
+              onClick={() => onViewModeChange("card")}
+              aria-pressed={viewMode === "card"}
+              aria-label="Card view"
+            >
+              <LayoutGrid className="size-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onViewModeChange("table")}
+              aria-pressed={viewMode === "table"}
+              aria-label="Table view"
+            >
+              <List className="size-4" />
+            </button>
           </div>
         </div>
-      )}
+      </div>
+
+      <div className="chip-row mt-3" role="group" aria-label="Category">
+        <button
+          type="button"
+          className="chip"
+          aria-pressed={selectedCategory === null}
+          onClick={() => onCategoryChange(null)}
+        >
+          All
+          {totalCount != null && <span className="chip-count">{totalCount}</span>}
+        </button>
+        {categories.map((cat) => (
+          <button
+            key={cat}
+            type="button"
+            className="chip"
+            aria-pressed={selectedCategory === cat}
+            onClick={() =>
+              onCategoryChange(selectedCategory === cat ? null : cat)
+            }
+          >
+            {cat}
+            {categoryCounts?.[cat] != null && (
+              <span className="chip-count">{categoryCounts[cat]}</span>
+            )}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

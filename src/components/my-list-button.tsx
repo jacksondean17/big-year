@@ -4,6 +4,7 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Bookmark } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useSignInPrompt } from "@/components/sign-in-prompt";
 
 interface MyListButtonProps {
@@ -11,6 +12,9 @@ interface MyListButtonProps {
   initialSaved?: boolean;
   size?: "sm" | "default";
   isLoggedIn?: boolean;
+  /** Compact round bookmark, for dense layouts like cards. */
+  iconOnly?: boolean;
+  className?: string;
 }
 
 export function MyListButton({
@@ -18,6 +22,8 @@ export function MyListButton({
   initialSaved = false,
   size = "sm",
   isLoggedIn = false,
+  iconOnly = false,
+  className,
 }: MyListButtonProps) {
   const [saved, setSaved] = useState(initialSaved);
   const [loading, setLoading] = useState(false);
@@ -72,14 +78,38 @@ export function MyListButton({
     setLoading(false);
   };
 
+  const label = saved ? "Remove from My List" : "Add to My List";
+
+  if (iconOnly) {
+    return (
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={label}
+        aria-pressed={saved}
+        title={isLoggedIn ? label : "Sign in to save"}
+        className={cn(
+          "inline-flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+          saved
+            ? "border-primary bg-primary text-primary-foreground"
+            : "border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-primary",
+          className
+        )}
+      >
+        <Bookmark className={cn("size-4", saved && "fill-current")} />
+      </button>
+    );
+  }
+
   return (
     <Button
       variant={saved ? "default" : "outline"}
       size={size}
       onClick={toggle}
-      aria-label={saved ? "Remove from My List" : "Add to My List"}
+      aria-label={label}
       aria-pressed={saved}
       title={isLoggedIn ? undefined : "Sign in to save"}
+      className={className}
     >
       <Bookmark className={`size-4 ${saved ? "fill-current" : ""}`} />
       {saved ? "Saved" : "Save"}

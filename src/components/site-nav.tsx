@@ -1,25 +1,54 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ExternalLink, Lock } from "lucide-react";
+import {
+  CalendarDays,
+  Compass,
+  ExternalLink,
+  Lock,
+  LogIn,
+  LogOut,
+  Menu,
+  Scale,
+  Trophy,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { signOut } from "@/app/actions/auth";
+import { signInWithDiscord } from "@/lib/sign-in";
 import { cn } from "@/lib/utils";
 
 export const GUIDE_URL =
   "https://docs.google.com/document/d/143Nhx7JKWc2l0QVy8OtCkHPzdZ82VM8NJQ61VgzJtJ4/edit?tab=t.0";
 
-export const NAV_LINKS: { href: string; label: string; requiresAuth?: boolean }[] = [
-  { href: "/schedule", label: "Schedule" },
-  { href: "/users", label: "Users" },
-  { href: "/leaderboard", label: "Leaderboard", requiresAuth: true },
-  { href: "/point-judge", label: "Point Judge", requiresAuth: true },
+type NavItem = {
+  href: string;
+  label: string;
+  short?: string;
+  icon: LucideIcon;
+  requiresAuth?: boolean;
+};
+
+const PRIMARY: NavItem[] = [
+  { href: "/", label: "Challenges", icon: Compass },
+  { href: "/leaderboard", label: "Leaderboard", short: "Ranks", icon: Trophy, requiresAuth: true },
+  { href: "/point-judge", label: "Point Judge", short: "Judge", icon: Scale, requiresAuth: true },
+  { href: "/users", label: "Users", icon: Users },
+];
+
+const SECONDARY: NavItem[] = [
+  { href: "/schedule", label: "Schedule", icon: CalendarDays },
 ];
 
 function useIsActive() {
   const pathname = usePathname();
   return (href: string) =>
     href === "/"
-      ? pathname === "/"
+      ? pathname === "/" || pathname.startsWith("/challenges/")
       : pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -28,16 +57,7 @@ export function DesktopNavLinks({ isLoggedIn }: { isLoggedIn: boolean }) {
 
   return (
     <>
-      <a
-        href={GUIDE_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="nav-link"
-      >
-        Guide
-        <ExternalLink className="size-3 opacity-60" aria-hidden="true" />
-      </a>
-      {NAV_LINKS.map(({ href, label, requiresAuth }) => {
+      {[...PRIMARY, ...SECONDARY].map(({ href, label, requiresAuth }) => {
         const locked = requiresAuth && !isLoggedIn;
         return (
           <Link
@@ -45,6 +65,7 @@ export function DesktopNavLinks({ isLoggedIn }: { isLoggedIn: boolean }) {
             href={href}
             className="nav-link"
             data-active={isActive(href) || undefined}
+            aria-current={isActive(href) ? "page" : undefined}
             title={locked ? `Sign in to use ${label}` : undefined}
           >
             {label}
@@ -54,69 +75,129 @@ export function DesktopNavLinks({ isLoggedIn }: { isLoggedIn: boolean }) {
           </Link>
         );
       })}
+      <a href={GUIDE_URL} target="_blank" rel="noopener noreferrer" className="nav-link">
+        Guide
+        <ExternalLink className="size-3 opacity-60" aria-hidden="true" />
+      </a>
     </>
   );
 }
 
-export function MobileNavLinks({
+/** Fixed bottom navigation for phones; "More" opens a sheet with the rest. */
+export function MobileTabBar({
   isLoggedIn,
-  onNavigate,
+  userId,
 }: {
   isLoggedIn: boolean;
-  onNavigate: () => void;
+  userId: string | null;
 }) {
   const isActive = useIsActive();
-  const base =
-    "flex items-center gap-2 rounded-lg px-3 py-2 text-base font-medium transition-colors";
+  const [open, setOpen] = useState(false);
+  const moreActive =
+    SECONDARY.some((i) => isActive(i.href)) ||
+    (!!userId && isActive(`/users/${userId}`));
+
+  const sheetLink =
+    "flex items-center gap-3 rounded-xl px-3 py-3 text-base font-medium transition-colors";
 
   return (
     <>
-      <Link
-        href="/"
-        onClick={onNavigate}
-        className={cn(
-          base,
-          isActive("/")
-            ? "bg-primary/10 text-foreground"
-            : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
-        )}
-      >
-        Challenges
-      </Link>
-      <a
-        href={GUIDE_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={onNavigate}
-        className={cn(base, "text-muted-foreground hover:bg-accent/60 hover:text-foreground")}
-      >
-        Guide
-        <ExternalLink className="size-3.5 opacity-60" aria-hidden="true" />
-      </a>
-      {NAV_LINKS.map(({ href, label, requiresAuth }) => {
-        const locked = requiresAuth && !isLoggedIn;
-        return (
-          <Link
-            key={href}
-            href={href}
-            onClick={onNavigate}
-            className={cn(
-              base,
-              isActive(href)
-                ? "bg-primary/10 text-foreground"
-                : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
-            )}
-          >
-            {label}
-            {locked && (
-              <span className="ml-auto inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">
-                <Lock className="size-3" aria-hidden="true" />
-                Sign in required
+      <nav className="tab-bar md:hidden" aria-label="Main">
+        {PRIMARY.map(({ href, label, short, icon: Icon, requiresAuth }) => {
+          const active =
+            href === "/users"
+              ? isActive(href) && !(userId && isActive(`/users/${userId}`))
+              : isActive(href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              className="tab-bar-item"
+              data-active={active || undefined}
+              aria-current={active ? "page" : undefined}
+            >
+              <span className="relative">
+                <Icon className="size-5" />
+                {requiresAuth && !isLoggedIn && (
+                  <Lock className="absolute -right-2 -top-1 size-2.5" aria-label="Sign in required" />
+                )}
               </span>
+              {short ?? label}
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          className="tab-bar-item"
+          data-active={moreActive || undefined}
+          onClick={() => setOpen(true)}
+        >
+          <Menu className="size-5" />
+          More
+        </button>
+      </nav>
+
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent className="inset-x-0 top-auto bottom-0 h-auto w-full max-w-none rounded-t-3xl border-t border-l-0 pb-[calc(1.5rem+env(safe-area-inset-bottom))] data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom">
+          <SheetTitle className="eyebrow mb-3 px-3 !text-[0.68rem] !font-semibold">More</SheetTitle>
+          <nav className="flex flex-col gap-1">
+            {isLoggedIn && userId && (
+              <Link
+                href={`/users/${userId}`}
+                onClick={() => setOpen(false)}
+                className={cn(sheetLink, isActive(`/users/${userId}`) ? "bg-primary/10" : "hover:bg-accent")}
+              >
+                <UserRound className="size-5 text-muted-foreground" />
+                My profile
+              </Link>
             )}
-          </Link>
-        );
-      })}
+            {SECONDARY.map(({ href, label, icon: Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                onClick={() => setOpen(false)}
+                className={cn(sheetLink, isActive(href) ? "bg-primary/10" : "hover:bg-accent")}
+              >
+                <Icon className="size-5 text-muted-foreground" />
+                {label}
+              </Link>
+            ))}
+            <a
+              href={GUIDE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+              className={cn(sheetLink, "hover:bg-accent")}
+            >
+              <ExternalLink className="size-5 text-muted-foreground" />
+              Guide
+            </a>
+            <div className="my-2 h-px bg-border" />
+            {isLoggedIn ? (
+              <button
+                type="button"
+                className={cn(sheetLink, "text-left hover:bg-accent")}
+                onClick={async () => {
+                  await signOut();
+                  window.location.reload();
+                }}
+              >
+                <LogOut className="size-5 text-muted-foreground" />
+                Sign out
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={cn(sheetLink, "text-left text-primary hover:bg-accent")}
+                onClick={() => signInWithDiscord()}
+              >
+                <LogIn className="size-5" />
+                Sign in with Discord
+              </button>
+            )}
+          </nav>
+        </SheetContent>
+      </Sheet>
     </>
   );
 }

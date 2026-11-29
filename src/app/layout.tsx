@@ -2,8 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Spectral, JetBrains_Mono } from "next/font/google";
 import Link from "next/link";
 import { AuthButton } from "@/components/auth-button";
-import { MobileNav } from "@/components/mobile-nav";
-import { DesktopNavLinks } from "@/components/site-nav";
+import { DesktopNavLinks, MobileTabBar } from "@/components/site-nav";
 import { SignInPromptProvider } from "@/components/sign-in-prompt";
 import { createClient } from "@/lib/supabase/server";
 import "./globals.css";
@@ -38,10 +37,17 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f8f1e6",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6efe4" },
+    { media: "(prefers-color-scheme: dark)", color: "#15110d" },
+  ],
   width: "device-width",
   initialScale: 1,
 };
+
+// Follow the OS color scheme. Runs before paint to avoid a light flash.
+// Admin pages stay light: they use hard-coded light palettes for charts/tables.
+const THEME_SCRIPT = `(function(){try{var m=window.matchMedia("(prefers-color-scheme: dark)");function a(){document.documentElement.classList.toggle("dark",m.matches&&!location.pathname.startsWith("/admin"))}a();m.addEventListener("change",a)}catch(e){}})();`;
 
 export default async function RootLayout({
   children,
@@ -54,33 +60,38 @@ export default async function RootLayout({
     data: { session },
   } = await supabase.auth.getSession();
   const isLoggedIn = !!session;
+  const userId = session?.user.id ?? null;
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body
-        className={`${displayFont.variable} ${bodyFont.variable} ${monoFont.variable} art-body antialiased`}
+        className={`${displayFont.variable} ${bodyFont.variable} ${monoFont.variable} antialiased`}
       >
-        <div className="filigree-layer" aria-hidden="true" />
         <SignInPromptProvider>
           <header className="site-header">
-            <div className="header-inner mx-auto max-w-5xl px-4 py-3 min-w-0">
-              <Link href="/" className="brand text-xl tracking-tight shrink-0">
+            <div className="mx-auto flex h-full max-w-6xl items-center gap-4 px-4">
+              <Link href="/" className="brand shrink-0">
+                <span className="brand-mark" aria-hidden="true" />
                 The Big Year
               </Link>
               <nav
                 aria-label="Main"
-                className="hidden md:flex items-center gap-1 overflow-x-auto min-w-0"
+                className="hidden md:flex flex-1 items-center justify-center gap-0.5 min-w-0"
               >
                 <DesktopNavLinks isLoggedIn={isLoggedIn} />
-                <span className="mx-1 h-5 w-px bg-border shrink-0" aria-hidden="true" />
-                <AuthButton />
               </nav>
-              <MobileNav isLoggedIn={isLoggedIn} />
+              <div className="ml-auto md:ml-0 shrink-0">
+                <AuthButton />
+              </div>
             </div>
           </header>
-          <main className="content-wrap mx-auto max-w-5xl px-4 py-6 sm:py-8">
+          <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:pt-8 md:pb-16">
             {children}
           </main>
+          <MobileTabBar isLoggedIn={isLoggedIn} userId={userId} />
         </SignInPromptProvider>
       </body>
     </html>

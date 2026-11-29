@@ -41,8 +41,8 @@ export default function SchedulePage() {
             outlookUrl={outlookUrl!}
           />
 
-          <Card>
-            <CardContent className="p-0 overflow-hidden rounded-xl">
+          <Card className="py-0 overflow-hidden">
+            <CardContent className="p-0">
               <div className="aspect-[4/3] sm:aspect-[16/10]">
                 <iframe
                   src={embedUrl!}

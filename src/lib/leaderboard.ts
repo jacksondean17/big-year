@@ -106,9 +106,21 @@ export async function getLeaderboardContext(userId: string): Promise<Leaderboard
 
 export async function getUserLeagueInfo(
   userId: string
-): Promise<{ league: LeagueTier; rank: number; total_points: number } | null> {
+): Promise<{
+  league: LeagueTier;
+  rank: number;
+  total_points: number;
+  completed_count: number;
+  total_users: number;
+} | null> {
   const rankedUsers = await getAllRankedUsers();
   const user = rankedUsers.find((u) => u.user_id === userId);
   if (!user) return null;
-  return { league: user.league, rank: user.rank, total_points: user.total_points };
+  return {
+    league: user.league,
+    rank: user.rank,
+    total_points: user.total_points,
+    completed_count: user.completed_count,
+    total_users: rankedUsers.length,
+  };
 }
