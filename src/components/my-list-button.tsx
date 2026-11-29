@@ -4,6 +4,7 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Bookmark } from "lucide-react";
+import { useSignInPrompt } from "@/components/sign-in-prompt";
 
 interface MyListButtonProps {
   challengeId: number;
@@ -20,21 +21,29 @@ export function MyListButton({
 }: MyListButtonProps) {
   const [saved, setSaved] = useState(initialSaved);
   const [loading, setLoading] = useState(false);
+  const promptSignIn = useSignInPrompt();
   const supabase = createClient();
-
-  if (!isLoggedIn) return null;
 
   const toggle = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!isLoggedIn) {
+      promptSignIn("save challenges to your list");
+      return;
+    }
+    if (loading) return;
+
+    const wasSaved = saved;
+    setSaved(!wasSaved); // optimistic
     setLoading(true);
 
-    if (saved) {
-      await supabase
+    let failed = false;
+    if (wasSaved) {
+      const { error } = await supabase
         .from("user_challenges")
         .delete()
         .eq("challenge_id", challengeId);
-      setSaved(false);
+      failed = !!error;
     } else {
       const {
         data: { user },
@@ -50,12 +59,16 @@ export function MyListButton({
           },
           { onConflict: "id" }
         );
-        await supabase
+        const { error } = await supabase
           .from("user_challenges")
           .insert({ user_id: user.id, challenge_id: challengeId });
-        setSaved(true);
+        failed = !!error;
+      } else {
+        failed = true;
       }
     }
+
+    if (failed) setSaved(wasSaved);
     setLoading(false);
   };
 
@@ -64,8 +77,9 @@ export function MyListButton({
       variant={saved ? "default" : "outline"}
       size={size}
       onClick={toggle}
-      disabled={loading}
       aria-label={saved ? "Remove from My List" : "Add to My List"}
+      aria-pressed={saved}
+      title={isLoggedIn ? undefined : "Sign in to save"}
     >
       <Bookmark className={`size-4 ${saved ? "fill-current" : ""}`} />
       {saved ? "Saved" : "Save"}

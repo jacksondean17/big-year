@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, Circle, Clock, Target } from "lucide-react";
 import { CompletionDialog } from "@/components/completion-dialog";
+import { useSignInPrompt } from "@/components/sign-in-prompt";
 import type { Completion, CompletionMedia, CompletionStatus } from "@/lib/types";
 
 interface CompletionButtonProps {
@@ -30,8 +31,25 @@ export function CompletionButton({
 }: CompletionButtonProps) {
   const [open, setOpen] = useState(false);
   const [completion, setCompletion] = useState<Completion | null>(initialCompletion);
+  const promptSignIn = useSignInPrompt();
 
-  if (!isLoggedIn) return null;
+  if (!isLoggedIn) {
+    return (
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          promptSignIn("track your progress");
+        }}
+        title="Sign in to track progress"
+      >
+        <Circle className="size-4" />
+        Mark Progress
+      </Button>
+    );
+  }
 
   const status = completion?.status;
   const config = status ? statusConfig[status] : null;

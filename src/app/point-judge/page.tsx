@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getChallenges } from "@/lib/challenges";
 import {
@@ -9,6 +8,7 @@ import {
 import { getAppSetting } from "@/lib/settings";
 import { computeBradleyTerry } from "@/lib/bradley-terry";
 import { RankingComparison } from "@/components/ranking-comparison";
+import { SignInRequired } from "@/components/sign-in-prompt";
 
 export default async function RankingPage() {
   const supabase = await createClient();
@@ -17,7 +17,18 @@ export default async function RankingPage() {
   } = await supabase.auth.getSession();
 
   if (!session?.user) {
-    redirect("/");
+    return (
+      <div className="mx-auto max-w-3xl">
+        <div className="page-header">
+          <h1>Rank Challenges</h1>
+        </div>
+        <SignInRequired title="Sign in to judge points">
+          Point Judge lets you compare challenges head-to-head to decide how
+          many points each one is worth. Sign in with Discord so your picks
+          count.
+        </SignInRequired>
+      </div>
+    );
   }
 
   const [challenges, judgedPairs, skippedPairs, allComparisons, tempSetting] =
@@ -48,10 +59,10 @@ export default async function RankingPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="text-3xl font-bold mb-2">Rank Challenges</h1>
-      <p className="text-muted-foreground mb-6">
-        Which challenge should be worth more points? Use arrow keys or click to pick one.
-      </p>
+      <div className="page-header">
+        <h1>Rank Challenges</h1>
+        <p>Which challenge should be worth more points? Use arrow keys or click to pick one.</p>
+      </div>
       <RankingComparison
         challenges={challenges}
         judgedPairs={judgedPairs}

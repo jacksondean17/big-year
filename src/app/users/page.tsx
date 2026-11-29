@@ -10,9 +10,9 @@ export default async function UsersPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight">Users</h1>
-        <p className="text-muted-foreground">
+      <div className="page-header">
+        <h1>Users</h1>
+        <p>
           {users.length} {users.length === 1 ? "person" : "people"} participating in challenges.
         </p>
       </div>

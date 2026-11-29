@@ -59,6 +59,14 @@ export function ChallengeFilters({
     setDraft(searchQuery);
   }, [searchQuery]);
 
+  // Filter as you type; the Search button / Enter still commit immediately.
+  useEffect(() => {
+    if (draft === searchQuery) return;
+    const t = setTimeout(() => onSearchChange(draft), 200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft]);
+
   const submitSearch = () => {
     if (draft !== searchQuery) onSearchChange(draft);
   };
@@ -77,6 +85,8 @@ export function ChallengeFilters({
       <div className="flex items-center gap-2">
         <div className="flex max-w-sm flex-1 gap-2">
           <Input
+            type="search"
+            aria-label="Search challenges"
             placeholder="Search challenges..."
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -101,6 +111,7 @@ export function ChallengeFilters({
             variant={viewMode === "card" ? "default" : "outline"}
             size="sm"
             onClick={() => onViewModeChange("card")}
+            aria-pressed={viewMode === "card"}
             aria-label="Card view"
             className="px-2"
           >
@@ -110,6 +121,7 @@ export function ChallengeFilters({
             variant={viewMode === "table" ? "default" : "outline"}
             size="sm"
             onClick={() => onViewModeChange("table")}
+            aria-pressed={viewMode === "table"}
             aria-label="Table view"
             className="px-2"
           >
@@ -124,6 +136,7 @@ export function ChallengeFilters({
           <Button
             variant={selectedCategory === null ? "default" : "outline"}
             size="sm"
+            aria-pressed={selectedCategory === null}
             onClick={() => onCategoryChange(null)}
           >
             All
@@ -133,6 +146,7 @@ export function ChallengeFilters({
               key={cat}
               variant={selectedCategory === cat ? "default" : "outline"}
               size="sm"
+              aria-pressed={selectedCategory === cat}
               onClick={() =>
                 onCategoryChange(selectedCategory === cat ? null : cat)
               }
@@ -153,6 +167,7 @@ export function ChallengeFilters({
                 key={value}
                 variant={isActive ? "default" : "outline"}
                 size="sm"
+                aria-pressed={isActive}
                 onClick={() => {
                   if (isActive && value !== "default") {
                     onSortDirectionToggle();
@@ -184,6 +199,7 @@ export function ChallengeFilters({
                   key={value}
                   variant={isActive ? "secondary" : "outline"}
                   size="sm"
+                  aria-pressed={isActive}
                   onClick={() => {
                     if (isActive) {
                       onSort2DirectionToggle();

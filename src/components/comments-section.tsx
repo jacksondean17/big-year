@@ -4,7 +4,9 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ThumbsUp, ThumbsDown, Trash2, MessageSquare } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { ThumbsUp, ThumbsDown, Trash2, MessageSquare, Lock } from "lucide-react";
+import { useSignInPrompt } from "@/components/sign-in-prompt";
 import type { ChallengeComment, CommentVoteData, UserVoteType } from "@/lib/types";
 import { getDisplayName } from "@/lib/types";
 import Link from "next/link";
@@ -34,9 +36,14 @@ function CommentItem({ comment, userVote: initialVote, currentUserId, isLoggedIn
   const supabase = createClient();
 
   const isOwner = currentUserId === comment.user_id;
+  const promptSignIn = useSignInPrompt();
 
   const handleVote = async (voteType: 1 | -1) => {
-    if (loading || !isLoggedIn) return;
+    if (!isLoggedIn) {
+      promptSignIn("vote on comments");
+      return;
+    }
+    if (loading) return;
     setLoading(true);
 
     const { data: { user } } = await supabase.auth.getUser();
@@ -98,37 +105,31 @@ function CommentItem({ comment, userVote: initialVote, currentUserId, isLoggedIn
         <p className="mt-1 text-sm whitespace-pre-wrap break-words">{comment.comment_text}</p>
         <div className="flex items-center gap-2 mt-2">
           <div className="flex items-center gap-0.5 rounded-md border px-1 py-0.5">
-            {isLoggedIn ? (
-              <Button
-                variant={userVote === 1 ? "default" : "ghost"}
-                size="icon"
-                className="size-6"
-                onClick={() => handleVote(1)}
-                disabled={loading}
-                aria-label="Upvote comment"
-              >
-                <ThumbsUp className={`size-3 ${userVote === 1 ? "fill-current" : ""}`} />
-              </Button>
-            ) : (
-              <ThumbsUp className="size-3 text-muted-foreground" />
-            )}
+            <Button
+              variant={userVote === 1 ? "default" : "ghost"}
+              size="icon"
+              className="size-6"
+              onClick={() => handleVote(1)}
+              disabled={loading}
+              aria-label="Upvote comment"
+              aria-pressed={userVote === 1}
+            >
+              <ThumbsUp className={`size-3 ${userVote === 1 ? "fill-current" : ""}`} />
+            </Button>
             <span className="min-w-[2ch] text-center text-xs font-medium tabular-nums">{upvotes}</span>
           </div>
           <div className="flex items-center gap-0.5 rounded-md border px-1 py-0.5">
-            {isLoggedIn ? (
-              <Button
-                variant={userVote === -1 ? "default" : "ghost"}
-                size="icon"
-                className="size-6"
-                onClick={() => handleVote(-1)}
-                disabled={loading}
-                aria-label="Downvote comment"
-              >
-                <ThumbsDown className={`size-3 ${userVote === -1 ? "fill-current" : ""}`} />
-              </Button>
-            ) : (
-              <ThumbsDown className="size-3 text-muted-foreground" />
-            )}
+            <Button
+              variant={userVote === -1 ? "default" : "ghost"}
+              size="icon"
+              className="size-6"
+              onClick={() => handleVote(-1)}
+              disabled={loading}
+              aria-label="Downvote comment"
+              aria-pressed={userVote === -1}
+            >
+              <ThumbsDown className={`size-3 ${userVote === -1 ? "fill-current" : ""}`} />
+            </Button>
             <span className="min-w-[2ch] text-center text-xs font-medium tabular-nums">{downvotes}</span>
           </div>
           {isOwner && (
@@ -176,6 +177,7 @@ export function CommentsSection({
   const [comments, setComments] = useState(initialComments);
   const [commentText, setCommentText] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const promptSignIn = useSignInPrompt();
   const supabase = createClient();
 
   const userVoteMap = new Map(
@@ -236,14 +238,21 @@ export function CommentsSection({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {isLoggedIn && (
+        {isLoggedIn ? (
           <form onSubmit={handleSubmit} className="mb-4">
-            <textarea
+            <Textarea
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
               placeholder="Add a comment..."
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm min-h-[80px] resize-y focus:outline-none focus:ring-2 focus:ring-ring"
+              className="min-h-[80px] resize-y"
               maxLength={2000}
+              aria-label="Add a comment"
             />
             <div className="flex justify-end mt-2">
               <Button type="submit" size="sm" disabled={!commentText.trim() || submitting}>
@@ -251,10 +260,19 @@ export function CommentsSection({
               </Button>
             </div>
           </form>
+        ) : (
+          <button
+            type="button"
+            onClick={() => promptSignIn("join the conversation")}
+            className="mb-4 flex w-full items-center gap-2 rounded-md border border-dashed px-3 py-3 text-left text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+          >
+            <Lock className="size-3.5 shrink-0" />
+            Sign in to leave a comment.
+          </button>
         )}
         {sortedComments.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-4">
-            No comments yet. {isLoggedIn ? "Be the first to comment!" : "Log in to leave a comment."}
+            No comments yet. Be the first to comment!
           </p>
         ) : (
           <div>

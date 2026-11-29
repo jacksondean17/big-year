@@ -51,6 +51,7 @@ Eight main tables with Row Level Security:
 src/
 ├── app/
 │   ├── page.tsx              # Home: challenge list
+│   ├── loading.tsx / error.tsx / not-found.tsx  # Route-level skeleton, error and 404 screens
 │   ├── my-list/page.tsx      # User's saved challenges
 │   ├── schedule/page.tsx     # Embedded Google Calendar + subscribe links
 │   ├── users/page.tsx        # All users list
@@ -67,6 +68,9 @@ src/
 │   ├── completion-dialog.tsx # Completion form with status, note, media upload
 │   ├── completers-list.tsx   # Who completed a challenge
 │   ├── auth-button.tsx       # Login/logout
+│   ├── site-nav.tsx          # Shared nav link list (desktop + mobile), active state, lock hints for guests
+│   ├── sign-in-prompt.tsx    # SignInPromptProvider + useSignInPrompt() dialog, SignInRequired card
+│   ├── guest-banner.tsx      # Home-page guest notice + failed-login (?auth_error) message
 │   ├── calendar-subscribe-buttons.tsx  # Google/iCal/Outlook subscribe buttons
 │   ├── ranking-comparison.tsx # Pairwise point-judge UI with adaptive matcher
 │   ├── admin/benchmark-lab.tsx # DB-backed benchmark → points mapping editor in /admin/rankings
@@ -135,7 +139,8 @@ See `.env.local.example`:
 3. **RLS everywhere** - All tables use Supabase Row Level Security
 4. **Discord integration** - On login, fetches user's Discord guild nickname and stores in `profiles.guild_nickname`
 5. **Optimistic UI** - Vote and save buttons update immediately, server action runs in background
-6. **Admin auth pattern** - Both `src/app/admin/layout.tsx` and the admin server actions check `ADMIN_USER_IDS` against the logged-in user, but bypass the guard entirely when `NODE_ENV === "development"` so local testing works without auth.
+6. **Guest prompts** - Logged-out users still see action buttons (vote, save, mark progress, comment, notes). Clicking calls `useSignInPrompt()("vote on challenges")`, which opens a sign-in dialog instead of silently doing nothing. Account-only pages (`/leaderboard`, `/point-judge`) render `<SignInRequired>` rather than redirecting. Start OAuth with `signInWithDiscord()` from `lib/sign-in.ts` — it stores the current path in the `auth_return_to` cookie (not a `?next=` param, because Supabase's redirect allowlist is exact-match) so `/auth/callback` returns the user to where they were.
+7. **Admin auth pattern** - Both `src/app/admin/layout.tsx` and the admin server actions check `ADMIN_USER_IDS` against the logged-in user, but bypass the guard entirely when `NODE_ENV === "development"` so local testing works without auth.
 
 ## Benchmark Lab workflow (`/admin/rankings`)
 

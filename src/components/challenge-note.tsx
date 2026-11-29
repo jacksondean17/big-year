@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Textarea } from "@/components/ui/textarea";
-import { StickyNote, Check, Loader2 } from "lucide-react";
+import { StickyNote, Check, Loader2, Lock } from "lucide-react";
+import { useSignInPrompt } from "@/components/sign-in-prompt";
 
 interface ChallengeNoteProps {
   challengeId: number;
@@ -22,6 +23,7 @@ export function ChallengeNote({
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
   const supabase = createClient();
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const promptSignIn = useSignInPrompt();
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -94,7 +96,26 @@ export function ChallengeNote({
     };
   }, []);
 
-  if (isLoggedIn === null || !isLoggedIn) return null;
+  if (isLoggedIn === null) return null;
+
+  if (!isLoggedIn) {
+    return (
+      <div>
+        <h2 className="mb-1 flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+          <StickyNote className="size-4" />
+          Private Notes
+        </h2>
+        <button
+          type="button"
+          onClick={() => promptSignIn("keep private notes")}
+          className="flex w-full items-center gap-2 rounded-md border border-dashed px-3 py-3 text-left text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+        >
+          <Lock className="size-3.5 shrink-0" />
+          Sign in to keep private notes on this challenge.
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div>

@@ -73,11 +73,9 @@ export default async function UserProfilePage({
 
   return (
     <div className="mx-auto max-w-4xl">
-      <Link href="/users">
-        <Button variant="ghost" size="sm" className="mb-4">
-          &larr; Back to users
-        </Button>
-      </Link>
+      <Button variant="ghost" size="sm" className="mb-4 -ml-2" asChild>
+        <Link href="/users">&larr; Back to users</Link>
+      </Button>
 
       <Card className="mb-8">
         <CardHeader>

@@ -53,10 +53,18 @@ export function ChallengeTableHeader({
         const isSave = col.key === "save";
         const isCategory = col.key === "category";
 
+        const Tag = isSortable ? "button" : "span";
         return (
-          <span
+          <Tag
             key={col.key}
-            className={`flex items-center gap-0.5 ${
+            {...(isSortable
+              ? {
+                  type: "button" as const,
+                  "aria-label": `Sort by ${col.label}`,
+                  "aria-pressed": isActive,
+                }
+              : {})}
+            className={`flex items-center gap-0.5 uppercase tracking-wider ${
               isTitle
                 ? "flex-1 min-w-0"
                 : isCategory
@@ -77,7 +85,7 @@ export function ChallengeTableHeader({
                 ? <ArrowDown className="size-3" />
                 : <ArrowUp className="size-3" />
             )}
-          </span>
+          </Tag>
         );
       })}
     </div>

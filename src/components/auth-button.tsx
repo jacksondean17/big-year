@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { LogIn, LogOut } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { syncDiscordNickname } from "@/app/actions/discord";
 import { signOut } from "@/app/actions/auth";
+import { signInWithDiscord } from "@/lib/sign-in";
 
 // Dev-only test users for quick login
 const DEV_USERS = [
@@ -66,12 +68,9 @@ export function AuthButton() {
   }, [supabase]);
 
   const handleSignIn = () => {
-    supabase.auth.signInWithOAuth({
-      provider: "discord",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
-      },
-    });
+    // Coming back from a failed login, don't return to the error URL.
+    const params = new URLSearchParams(window.location.search);
+    signInWithDiscord(params.has("auth_error") ? "/" : undefined);
   };
 
   const [devLoading, setDevLoading] = useState(false);
@@ -106,7 +105,10 @@ export function AuthButton() {
     window.location.reload();
   };
 
-  if (loading) return null;
+  // Reserve roughly the button's footprint so the header doesn't jump on load.
+  if (loading) {
+    return <div className="h-8 w-24 rounded-full bg-muted/60 animate-pulse" aria-hidden="true" />;
+  }
 
   if (!user) {
     return (
@@ -169,21 +171,17 @@ export function AuthButton() {
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-border">|</span>
-      <a
-        href={profileUrl}
-        className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-      >
+      <Link href={profileUrl} className="nav-link">
         My Profile
-      </a>
+      </Link>
       {avatarUrl && (
-        <a href={profileUrl}>
+        <Link href={profileUrl} className="rounded-full">
           <img
             src={avatarUrl}
             alt={name ?? "User"}
             className="size-7 rounded-full border border-border hover:ring-2 hover:ring-primary/50 transition-shadow"
           />
-        </a>
+        </Link>
       )}
       <Button variant="ghost" size="sm" onClick={handleSignOut}>
         <LogOut className="size-4" />

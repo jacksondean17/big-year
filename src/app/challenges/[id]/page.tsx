@@ -107,11 +107,9 @@ export default async function ChallengePage({
 
   return (
     <div className="mx-auto max-w-2xl">
-      <Link href="/">
-        <Button variant="ghost" size="sm" className="mb-4">
-          &larr; Back to challenges
-        </Button>
-      </Link>
+      <Button variant="ghost" size="sm" className="mb-4 -ml-2" asChild>
+        <Link href="/">&larr; Back to challenges</Link>
+      </Button>
 
       <Card
         className={cn(
@@ -120,7 +118,7 @@ export default async function ChallengePage({
         )}
       >
         <CardHeader>
-          <div className="flex flex-wrap items-center gap-2 mb-2">
+          <div className="flex flex-wrap items-center gap-2">
             {challenge.category.map((cat) => (
               <Badge key={cat} variant="outline">{cat}</Badge>
             ))}
@@ -130,9 +128,7 @@ export default async function ChallengePage({
                 Done!
               </span>
             )}
-          </div>
-          <div className="mt-2">
-            <span className="inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-base font-semibold text-amber-800">
+            <span className="ml-auto inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-base font-semibold text-amber-800">
               {points != null ? `${points} pts` : "— pts"}
             </span>
           </div>
@@ -181,7 +177,7 @@ export default async function ChallengePage({
             <h2 className="mb-1 text-sm font-medium text-muted-foreground">
               Description
             </h2>
-            <p>{challenge.description}</p>
+            <p className="whitespace-pre-line">{challenge.description}</p>
           </div>
 
           <div>
@@ -195,7 +191,7 @@ export default async function ChallengePage({
             <h2 className="mb-1 text-sm font-medium text-muted-foreground">
               Completion Criteria
             </h2>
-            <p>{challenge.completion_criteria}</p>
+            <p className="whitespace-pre-line">{challenge.completion_criteria}</p>
           </div>
 
           <ChallengeNote

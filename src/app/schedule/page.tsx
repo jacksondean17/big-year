@@ -22,9 +22,9 @@ export default function SchedulePage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight">Schedule</h1>
-        <p className="text-muted-foreground">
+      <div className="page-header">
+        <h1>Schedule</h1>
+        <p>
           Upcoming events and challenge deadlines.
         </p>
       </div>

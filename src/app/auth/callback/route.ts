@@ -1,17 +1,25 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { syncDiscordNickname } from "@/app/actions/discord";
+import { RETURN_TO_COOKIE } from "@/lib/auth-constants";
 
-export async function GET(request: Request) {
+function safePath(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  return raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\\")
+    ? raw
+    : null;
+}
+
+export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const rawNext = searchParams.get("next") ?? "/";
+  const cookieNext = request.cookies.get(RETURN_TO_COOKIE)?.value;
   const next =
-    rawNext.startsWith("/") &&
-    !rawNext.startsWith("//") &&
-    !rawNext.startsWith("/\\")
-      ? rawNext
-      : "/";
+    safePath(searchParams.get("next")) ??
+    safePath(cookieNext ? decodeURIComponent(cookieNext) : null) ??
+    "/";
+
+  let response: NextResponse;
 
   if (code) {
     const supabase = await createClient();
@@ -26,9 +34,13 @@ export async function GET(request: Request) {
         console.error("[auth/callback] Discord sync failed:", e);
       }
 
-      return NextResponse.redirect(`${origin}${next}`);
+      response = NextResponse.redirect(`${origin}${next}`);
+      response.cookies.delete(RETURN_TO_COOKIE);
+      return response;
     }
   }
 
-  return NextResponse.redirect(`${origin}/?auth_error=true`);
+  response = NextResponse.redirect(`${origin}/?auth_error=true`);
+  response.cookies.delete(RETURN_TO_COOKIE);
+  return response;
 }

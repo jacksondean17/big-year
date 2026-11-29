@@ -6,8 +6,14 @@ import { getSaveCounts } from "@/lib/savers";
 import { getCompletionCounts, getUserCompletedChallengeIds } from "@/lib/completions";
 import { ChallengeList } from "@/components/challenge-list";
 import { createClient } from "@/lib/supabase/server";
+import { GuestBanner } from "@/components/guest-banner";
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ auth_error?: string }>;
+}) {
+  const { auth_error } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const isLoggedIn = !!user;
@@ -36,9 +42,10 @@ export default async function Home() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight">Challenges</h1>
-        <p className="text-muted-foreground">
+      {!isLoggedIn && <GuestBanner authError={!!auth_error} />}
+      <div className="page-header">
+        <h1>Challenges</h1>
+        <p>
           {challenges.length} challenges to push your boundaries this year.
         </p>
       </div>

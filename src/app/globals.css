@@ -279,8 +279,9 @@
   }
 
   .site-header {
-    position: relative;
-    z-index: 1;
+    position: sticky;
+    top: 0;
+    z-index: 40;
     border-bottom: 1px solid var(--border);
     background: rgba(248, 241, 230, 0.8);
     backdrop-filter: blur(10px);
@@ -308,6 +309,88 @@
     border-radius: 999px;
     background: linear-gradient(90deg, var(--primary), var(--secondary));
     opacity: 0.85;
+  }
+
+  .nav-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex-shrink: 0;
+    padding: 0.35rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    transition: color 150ms ease, background-color 150ms ease;
+  }
+
+  .nav-link:hover {
+    color: var(--foreground);
+    background: rgba(42, 157, 143, 0.08);
+  }
+
+  .nav-link:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .nav-link[data-active] {
+    color: var(--foreground);
+  }
+
+  .nav-link[data-active]::after {
+    content: "";
+    position: absolute;
+    left: 0.6rem;
+    right: 0.6rem;
+    bottom: -0.2rem;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+  }
+
+  /* Whole-card links: show a clear focus ring for keyboard users and a
+     slightly deeper shadow on hover to signal clickability. */
+  a:focus-visible > [data-slot="card"] {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  a:focus-visible {
+    outline-color: var(--ring);
+  }
+
+  a:hover > [data-slot="card"] {
+    box-shadow:
+      0 20px 32px -22px rgba(42, 157, 143, 0.55),
+      0 4px 14px rgba(28, 20, 14, 0.14);
+  }
+
+  .page-header {
+    margin-bottom: 1.5rem;
+  }
+
+  .page-header h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  .page-header h1::after {
+    content: "";
+    display: block;
+    width: 48px;
+    height: 3px;
+    margin-top: 0.5rem;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+    opacity: 0.8;
+  }
+
+  .page-header p {
+    margin-top: 0.5rem;
+    color: var(--muted-foreground);
   }
 
   .content-wrap {
@@ -537,6 +620,10 @@
 
   .brainrot .filigree-layer {
     display: none;
+  }
+
+  .brainrot .nav-link[data-active]::after {
+    background: #00ff88;
   }
 
   .brainrot .site-header {

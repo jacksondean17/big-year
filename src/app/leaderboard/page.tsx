@@ -1,7 +1,7 @@
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getLeaderboardContext } from "@/lib/leaderboard";
 import { LeaderboardView } from "@/components/leaderboard-view";
+import { SignInRequired } from "@/components/sign-in-prompt";
 
 export default async function LeaderboardPage() {
   const supabase = await createClient();
@@ -14,14 +14,26 @@ export default async function LeaderboardPage() {
   } = await supabase.auth.getSession();
 
   if (!session?.user) {
-    redirect("/");
+    return (
+      <div className="mx-auto max-w-2xl">
+        <div className="page-header">
+          <h1>Leaderboard</h1>
+        </div>
+        <SignInRequired title="Sign in to see the leaderboard">
+          The leaderboard shows where you rank against everyone else taking
+          on the Big Year. Sign in with Discord to see your spot and league.
+        </SignInRequired>
+      </div>
+    );
   }
 
   const context = await getLeaderboardContext(session.user.id);
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-3xl font-bold mb-6">Leaderboard</h1>
+      <div className="page-header">
+        <h1>Leaderboard</h1>
+      </div>
       <LeaderboardView context={context} />
     </div>
   );
